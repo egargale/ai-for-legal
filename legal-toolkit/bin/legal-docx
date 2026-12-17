@@ -1,22 +1,60 @@
 #!/usr/bin/env python3
-"""Apply text replacements to a .docx as tracked changes (OOXML w:ins / w:del)."""
+"""Open-source .docx helper: tracked-changes redline, rendering, checking, comments.
+
+Subcommands:
+  redline INPUT.docx EDITS.json -o OUT.docx   tracked changes (w:ins / w:del) + bound comments
+  render  SPEC.json -o OUT.docx               render a JSON work-product contract to .docx
+  check   FILE.docx...                        lint a deliverable .docx (errors / warnings)
+  comment FILE.docx COMMENTS.json -o OUT.docx add anchored comments
+
+Requires python-docx >= 1.2 (comments) and lxml. No network, no proprietary runtime.
+"""
 import argparse
 import copy
 import datetime as _dt
+import html
 import json
+import re
 import sys
+import zipfile
 
 try:
     from docx import Document
-    from docx.oxml.ns import qn
+    from docx.enum.style import WD_STYLE_TYPE
+    from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.text.run import Run
+    from docx.shared import Pt, RGBColor, Twips
 except ImportError as exc:  # pragma: no cover
     sys.exit("legal-docx requires python-docx and lxml: pip install python-docx lxml (%s)" % exc)
 
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+
+def _now():
+    return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _load_json(path, what):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception as exc:
+        sys.exit(f"cannot read {what}: {exc}")
+
+
+# ---------------------------------------------------------------------------
+# Shared paragraph/run helpers
+# ---------------------------------------------------------------------------
 
 def iter_paragraphs(doc):
-    seen = set()
-
     def walk_tables(tables):
         for table in tables:
             for row in table.rows:
@@ -24,14 +62,12 @@ def iter_paragraphs(doc):
                     yield from cell.paragraphs
                     yield from walk_tables(cell.tables)
 
-    for p in doc.paragraphs:
-        yield p
+    yield from doc.paragraphs
     yield from walk_tables(doc.tables)
     for section in doc.sections:
         for part in (section.header, section.footer, section.first_page_header,
                      section.first_page_footer, section.even_page_header, section.even_page_footer):
-            for p in part.paragraphs:
-                yield p
+            yield from part.paragraphs
             yield from walk_tables(part.tables)
 
 
@@ -44,33 +80,86 @@ def run_text(run):
     return "".join(t.text or "" for t in run.findall(qn("w:t")))
 
 
-def set_run_text(run, text):
-    for child in list(run):
-        if child.tag in (qn("w:t"), qn("w:delText"), qn("w:tab"), qn("w:br"), qn("w:cr")):
-            run.remove(child)
-    t = OxmlElement("w:t")
-    t.set(qn("xml:space"), "preserve")
-    t.text = text
-    run.append(t)
-
-
 def make_run(template, text, deleted=False):
     run = copy.deepcopy(template)
     for child in list(run):
         if child.tag != qn("w:rPr"):
             run.remove(child)
-    if deleted:
-        t = OxmlElement("w:delText")
-        t.set(qn("xml:space"), "preserve")
-        t.text = text
-        run.append(t)
-    else:
-        t = OxmlElement("w:t")
-        t.set(qn("xml:space"), "preserve")
-        t.text = text
-        run.append(t)
+    tag = "w:delText" if deleted else "w:t"
+    t = OxmlElement(tag)
+    t.set(qn("xml:space"), "preserve")
+    t.text = text
+    run.append(t)
     return run
 
+
+def locate_span(p, start_text=None, end_text=None):
+    """Return (first_run, last_run, start_offset, end_offset) for a text span, or None."""
+    runs = direct_runs(p)
+    texts = [run_text(r) for r in runs]
+    full = "".join(texts)
+    if start_text is None and end_text is None:
+        for i, t in enumerate(texts):
+            if t:
+                first = i
+                break
+        else:
+            return None
+        last = first
+        while last + 1 < len(runs) and not texts[last + 1]:
+            last += 1
+        return runs[first], runs[last], 0, len(texts[first])
+    if start_text is not None:
+        s = full.find(start_text)
+        if s < 0:
+            return None
+    else:
+        s = 0
+    if end_text is not None:
+        e = full.find(end_text, s + len(start_text or ""))
+        if e < 0:
+            return None
+        e += len(end_text)
+    else:
+        e = len(full)
+    return _runs_for_span(runs, texts, s, e)
+
+
+def _runs_for_span(runs, texts, m_start, m_end):
+    starts, pos = [], 0
+    for t in texts:
+        starts.append(pos)
+        pos += len(t)
+    ends = [s + len(t) for s, t in zip(starts, texts)]
+    first = last = None
+    for i in range(len(runs)):
+        if ends[i] <= m_start or starts[i] >= m_end:
+            continue
+        if first is None:
+            first = i
+        last = i
+    if first is None:
+        return None
+    return runs[first], runs[last], m_start - starts[first], m_end - starts[last]
+
+
+def resolve_paragraph(doc, index=None, contains=None):
+    paras = doc.paragraphs
+    if index is not None:
+        if not isinstance(index, int) or not 0 <= index < len(paras):
+            raise ValueError(f"paragraph index {index} out of range (0..{len(paras) - 1})")
+        return paras[index]
+    if contains:
+        for i, p in enumerate(paras):
+            if contains in p.text:
+                return p
+        raise ValueError(f"no paragraph contains {contains!r}")
+    raise ValueError("edit needs 'paragraph' (index) or 'contains' (text)")
+
+
+# ---------------------------------------------------------------------------
+# redline
+# ---------------------------------------------------------------------------
 
 class Tracker:
     def __init__(self, author, date):
@@ -79,21 +168,17 @@ class Tracker:
         self.next_id = 1
 
     def mark(self, tag, children):
-        attrs = {
-            qn("w:id"): str(self.next_id),
-            qn("w:author"): self.author,
-            qn("w:date"): self.date,
-        }
-        self.next_id += 1
         el = OxmlElement(tag)
-        for k, v in attrs.items():
-            el.set(k, v)
+        el.set(qn("w:id"), str(self.next_id))
+        el.set(qn("w:author"), self.author)
+        el.set(qn("w:date"), self.date)
+        self.next_id += 1
         for child in children:
             el.append(child)
         return el
 
 
-def apply_edit(p, old, new, tracker):
+def apply_edit(p, old, new, tracker, comment=None):
     runs = direct_runs(p)
     if not runs:
         return 0
@@ -102,125 +187,693 @@ def apply_edit(p, old, new, tracker):
     if not old or old not in full:
         return 0
 
-    starts = []
-    pos = 0
-    for t in texts:
-        starts.append(pos)
-        pos += len(t)
-    ends = [s + len(t) for s, t in zip(starts, texts)]
-
-    matches = []
-    at = full.find(old)
+    matches, at = [], full.find(old)
     while at != -1:
         matches.append((at, at + len(old)))
         at = full.find(old, at + len(old))
 
     applied = 0
     for m_start, m_end in reversed(matches):
-        first = None
-        last = None
+        starts, pos = [], 0
+        for t in texts:
+            starts.append(pos)
+            pos += len(t)
+        ends = [s + len(t) for s, t in zip(starts, texts)]
+        first = last = None
         for i in range(len(runs)):
             if ends[i] <= m_start or starts[i] >= m_end:
                 continue
-            if starts[i] < m_start < ends[i] or (first is None and starts[i] <= m_start < ends[i]):
-                pass
-            if first is None:
-                first = i
+            first = i if first is None else first
             last = i
         if first is None:
             continue
-        parent = runs[first].getparent()
-        index = list(parent).index(runs[first])
+        r_first, r_last = runs[first], runs[last]
+        parent = r_first.getparent()
+        index = list(parent).index(r_first)
 
-        nodes = []
-        prefix = ""
-        suffix = ""
-        deleted_runs = []
+        nodes, deleted_runs = [], []
+        prefix = texts[first][:m_start - starts[first]]
+        suffix = texts[last][m_end - starts[last]:]
         for i in range(first, last + 1):
-            r_start, r_end = starts[i], ends[i]
-            a = max(r_start, m_start)
-            b = min(r_end, m_end)
-            removed = texts[i][a - r_start:b - r_start]
-            if i == first and a > r_start:
-                prefix = texts[i][:a - r_start]
-            if i == last and b < r_end:
-                suffix = texts[i][b - r_start:]
-            if removed:
-                deleted_runs.append(make_run(runs[i], removed, deleted=True))
+            lo, hi = max(0, m_start - starts[i]), min(len(texts[i]), m_end - starts[i])
+            if hi > lo:
+                deleted_runs.append(make_run(runs[i], texts[i][lo:hi], deleted=True))
 
         if prefix:
-            nodes.append(make_run(runs[first], prefix))
-        if deleted_runs:
-            nodes.append(tracker.mark("w:del", deleted_runs))
-        if new:
-            nodes.append(tracker.mark("w:ins", [make_run(runs[first], new)]))
+            nodes.append(make_run(r_first, prefix))
+        deleted = tracker.mark("w:del", deleted_runs) if deleted_runs else None
+        inserted = tracker.mark("w:ins", [make_run(r_first, new)]) if new else None
+        if deleted is not None:
+            nodes.append(deleted)
+        if inserted is not None:
+            nodes.append(inserted)
         if suffix:
-            nodes.append(make_run(runs[last], suffix))
+            nodes.append(make_run(r_last, suffix))
 
         for i in range(first, last + 1):
             if runs[i].getparent() is parent:
                 parent.remove(runs[i])
         anchor = index
-        # Keep trailing children (bookmarks, proofErr) in order by inserting at the
-        # first removed run's position.
         for n in nodes:
             parent.insert(anchor, n)
             anchor += 1
+        if comment:
+            anchor_el = inserted if inserted is not None else deleted
+            anchor_runs = [Run(r, p) for r in anchor_el.iter(qn("w:r"))] if anchor_el is not None else []
+            p.part.document.add_comment(
+                runs=anchor_runs,
+                text=comment,
+                author=tracker.author,
+                initials=tracker.author[:2].upper(),
+            )
         applied += 1
-        # Re-read runs for any remaining matches in this paragraph.
         runs = direct_runs(p)
         if not runs:
             break
         texts = [run_text(r) for r in runs]
-        full = "".join(texts)
-        starts = []
-        pos = 0
-        for t in texts:
-            starts.append(pos)
-            pos += len(t)
-        ends = [s + len(t) for s, t in zip(starts, texts)]
     return applied
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Tracked-changes redline for .docx files")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("redline")
-    r.add_argument("input")
-    r.add_argument("edits")
-    r.add_argument("-o", "--output", required=True)
-    r.add_argument("--strict", action="store_true")
-    args = ap.parse_args()
-
-    try:
-        spec = json.load(open(args.edits))
-    except Exception as exc:
-        sys.exit(f"cannot read edits: {exc}")
-    edits = spec.get("edits", spec if isinstance(spec, list) else [])
-    author = spec.get("author", "Legal Toolkit")
-    stamp = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-
+def cmd_redline(args):
+    spec = _load_json(args.edits, "edits")
+    edits = spec if isinstance(spec, list) else spec.get("edits", [])
+    author = spec.get("author", "Legal Toolkit") if isinstance(spec, dict) else "Legal Toolkit"
     try:
         doc = Document(args.input)
     except Exception as exc:
         sys.exit(f"cannot open {args.input}: {exc}")
 
-    tracker = Tracker(author, stamp)
+    tracker = Tracker(author, _now())
     results = []
     for item in edits:
         old = item.get("old", item.get("find"))
         new = item.get("new", item.get("replace", ""))
-        total = 0
-        for p in iter_paragraphs(doc):
-            total += apply_edit(p, old, new, tracker)
+        comment = item.get("comment")
+        targets = list(iter_paragraphs(doc)) if item.get("paragraph") is None else [
+            resolve_paragraph(doc, item.get("paragraph"))]
+        total = sum(apply_edit(p, old, new, tracker, comment) for p in targets)
         results.append({"old": old, "new": new, "applied": total})
 
     doc.save(args.output)
     unmatched = [x for x in results if x["applied"] == 0]
-    print(json.dumps({"output": args.output, "edits": results,
-                      "unmatched": len(unmatched)}, indent=2, ensure_ascii=False))
+    print(json.dumps({"output": args.output, "edits": results, "unmatched": len(unmatched)},
+                     indent=2, ensure_ascii=False))
     if args.strict and unmatched:
         sys.exit(2)
+
+
+# ---------------------------------------------------------------------------
+# comment
+# ---------------------------------------------------------------------------
+
+def cmd_comment(args):
+    spec = _load_json(args.comments, "comments")
+    items = spec if isinstance(spec, list) else spec.get("comments", [])
+    default_author = spec.get("author", "Legal Toolkit") if isinstance(spec, dict) else "Legal Toolkit"
+    try:
+        doc = Document(args.input)
+    except Exception as exc:
+        sys.exit(f"cannot open {args.input}: {exc}")
+
+    results = []
+    for item in items:
+        author = item.get("author", default_author)
+        text = item.get("text", "")
+        entry = {"text": text, "applied": 0, "reason": ""}
+        try:
+            p = resolve_paragraph(doc, item.get("paragraph"), item.get("contains"))
+            span = locate_span(p, item.get("start_text", item.get("anchor")), item.get("end_text"))
+            if span is None:
+                raise ValueError("anchor text not found in paragraph")
+            r_first, r_last, _, _ = span
+            runs = []
+            started = False
+            for r in direct_runs(p):
+                if r is r_first:
+                    started = True
+                if started:
+                    runs.append(Run(r, p))
+                if r is r_last:
+                    break
+            doc.add_comment(runs=runs, text=text, author=author, initials=author[:2].upper())
+            entry["applied"] = 1
+        except Exception as exc:
+            entry["reason"] = str(exc)
+        results.append(entry)
+
+    doc.save(args.output)
+    unmatched = [x for x in results if x["applied"] == 0]
+    print(json.dumps({"output": args.output, "comments": results, "unmatched": len(unmatched)},
+                     indent=2, ensure_ascii=False))
+    if args.strict and unmatched:
+        sys.exit(2)
+
+
+# ---------------------------------------------------------------------------
+# render
+# ---------------------------------------------------------------------------
+
+FONT_CN, FONT_EN, FONT_JA = "仿宋", "Times New Roman", "Yu Mincho"
+SIZE_TITLE_PT, SIZE_H1_PT, SIZE_H2_PT, SIZE_BODY_PT, SIZE_SMALL_PT = 18, 15, 14, 12, 10.5
+LINE_SPACING = 1.5
+COLOR_BLACK = RGBColor(0x00, 0x00, 0x00)
+COLOR_GREY_TEXT = RGBColor(0x99, 0x99, 0x99)
+COLOR_DARK_GREY = RGBColor(0x66, 0x66, 0x66)
+COLOR_LINK = RGBColor(0x05, 0x63, 0xC1)
+HEADER_BG_HEX = "E8EDF3"
+DISCLAIMER_STYLE_ID = "AutoLegalDisclaimer"
+PAGE_MARGIN_TWIP = 1440
+LIST_INDENT_BASE_TWIP, LIST_INDENT_STEP_TWIP = 480, 360
+CONTENT_WIDTH_TWIP = 9360
+
+_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+_INLINE_TOKEN_RE = re.compile(r"(\[____\])|(\[([^\]\r\n]+)\]\((https?://[^\s)]+)\))", re.IGNORECASE)
+
+
+def _east_asia_font(language):
+    lang = language.strip().lower()
+    if lang.startswith("zh"):
+        return FONT_CN
+    if lang.startswith("ja"):
+        return FONT_JA
+    return FONT_EN
+
+
+def _add_run(paragraph, text, *, bold=False, size_pt=SIZE_BODY_PT, color=COLOR_BLACK,
+             italic=False, language="en"):
+    run = paragraph.add_run(text)
+    run.bold = bold
+    run.italic = italic
+    run.font.size = Pt(size_pt)
+    run.font.color.rgb = color
+    run.font.name = FONT_EN
+    rPr = run._element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts")
+        rPr.append(rFonts)
+    rFonts.set(qn("w:ascii"), FONT_EN)
+    rFonts.set(qn("w:hAnsi"), FONT_EN)
+    rFonts.set(qn("w:eastAsia"), _east_asia_font(language))
+    return run
+
+
+def _add_hyperlink(paragraph, label, url, *, bold, size_pt, language):
+    rid = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), rid)
+    run = _add_run(paragraph, label, bold=bold, size_pt=size_pt, language=language)
+    run.font.color.rgb = COLOR_LINK
+    run.font.underline = True
+    paragraph._p.remove(run._element)
+    link.append(run._element)
+    paragraph._p.append(link)
+
+
+def _emit_inline_tokens(paragraph, text, *, bold, base_size_pt, base_color, language):
+    last = 0
+    for m in _INLINE_TOKEN_RE.finditer(text):
+        if m.start() > last:
+            _add_run(paragraph, text[last:m.start()], bold=bold, size_pt=base_size_pt,
+                     color=base_color, language=language)
+        if m.group(1) is not None:
+            _add_run(paragraph, "________", bold=bold, size_pt=base_size_pt,
+                     color=COLOR_GREY_TEXT, language=language)
+        else:
+            _add_hyperlink(paragraph, m.group(3), m.group(4), bold=bold,
+                           size_pt=base_size_pt, language=language)
+        last = m.end()
+    if last < len(text):
+        _add_run(paragraph, text[last:], bold=bold, size_pt=base_size_pt,
+                 color=base_color, language=language)
+
+
+def render_inline(paragraph, text, *, base_size_pt=SIZE_BODY_PT, base_color=COLOR_BLACK, language="en"):
+    last = 0
+    for m in _BOLD_RE.finditer(text):
+        if m.start() > last:
+            _emit_inline_tokens(paragraph, text[last:m.start()], bold=False,
+                                base_size_pt=base_size_pt, base_color=base_color, language=language)
+        _emit_inline_tokens(paragraph, m.group(1), bold=True,
+                            base_size_pt=base_size_pt, base_color=base_color, language=language)
+        last = m.end()
+    if last < len(text):
+        _emit_inline_tokens(paragraph, text[last:], bold=False,
+                            base_size_pt=base_size_pt, base_color=base_color, language=language)
+    if not text:
+        _add_run(paragraph, "", size_pt=base_size_pt, language=language)
+
+
+def _set_paragraph_format(p, *, alignment=WD_ALIGN_PARAGRAPH.JUSTIFY, space_before_pt=0,
+                          space_after_pt=0, line_spacing=LINE_SPACING, indent_left_twip=0):
+    p.alignment = alignment
+    pf = p.paragraph_format
+    pf.space_before = Pt(space_before_pt)
+    pf.space_after = Pt(space_after_pt)
+    pf.line_spacing = line_spacing
+    if indent_left_twip:
+        pf.left_indent = Twips(indent_left_twip)
+
+
+def _shade_cell(cell, fill_hex):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill_hex)
+    tcPr.append(shd)
+
+
+def _add_table_borders(table):
+    tbl = table._tbl
+    tblPr = tbl.find(qn("w:tblPr"))
+    if tblPr is None:
+        tblPr = OxmlElement("w:tblPr")
+        tbl.insert(0, tblPr)
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        b = OxmlElement(f"w:{edge}")
+        b.set(qn("w:val"), "single")
+        b.set(qn("w:sz"), "4")
+        b.set(qn("w:color"), "BBBBBB")
+        borders.append(b)
+    tblPr.append(borders)
+
+
+def _parse_markdown_table(doc, lines, start_idx, language):
+    rows, i = [], start_idx
+    while i < len(lines) and lines[i].strip().startswith("|"):
+        line = lines[i].strip()
+        i += 1
+        if re.match(r"^\|[\s\-:|]+\|$", line):
+            continue
+        rows.append([c.strip() for c in line.split("|")[1:-1]])
+    if not rows:
+        return start_idx
+    header = len(rows) > 1
+    cols = max(len(r) for r in rows)
+    width = CONTENT_WIDTH_TWIP // cols
+    table = doc.add_table(rows=len(rows), cols=cols)
+    table.autofit = False
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for col in range(cols):
+        for row in range(len(rows)):
+            table.cell(row, col).width = Twips(width)
+    for r_idx, row in enumerate(rows):
+        is_header = header and r_idx == 0
+        for c_idx in range(cols):
+            cell = table.cell(r_idx, c_idx)
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            p = cell.paragraphs[0]
+            p.text = ""
+            _set_paragraph_format(p, alignment=WD_ALIGN_PARAGRAPH.CENTER if is_header else WD_ALIGN_PARAGRAPH.LEFT)
+            render_inline(p, row[c_idx] if c_idx < len(row) else "", language=language)
+            if is_header:
+                _shade_cell(cell, HEADER_BG_HEX)
+    _add_table_borders(table)
+    return i
+
+
+def _indent_level(line):
+    return (len(line) - len(line.lstrip())) // 2
+
+
+def parse_markdown(doc, content, language):
+    lines = content.split("\n")
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped or re.match(r"^---+$", stripped):
+            i += 1
+            continue
+        if stripped.startswith("|"):
+            new_i = _parse_markdown_table(doc, lines, i, language)
+            if new_i != i:
+                i = new_i
+                continue
+        heading = re.match(r"^(#{1,4})\s+(.+)$", stripped)
+        if heading and not stripped.startswith("#####"):
+            level, text = len(heading.group(1)), heading.group(2).strip()
+            p = doc.add_paragraph()
+            if level == 1:
+                _set_paragraph_format(p, alignment=WD_ALIGN_PARAGRAPH.CENTER,
+                                      space_before_pt=20, space_after_pt=15)
+                _add_run(p, text, bold=True, size_pt=SIZE_TITLE_PT, language=language)
+            elif level == 2:
+                _set_paragraph_format(p, alignment=WD_ALIGN_PARAGRAPH.LEFT,
+                                      space_before_pt=15, space_after_pt=10)
+                _add_run(p, text, bold=True, size_pt=SIZE_H1_PT, language=language)
+            elif level == 3:
+                _set_paragraph_format(p, alignment=WD_ALIGN_PARAGRAPH.LEFT,
+                                      space_before_pt=10, space_after_pt=5)
+                _add_run(p, text, bold=True, size_pt=SIZE_H2_PT, language=language)
+            else:
+                _set_paragraph_format(p, space_before_pt=8, space_after_pt=4)
+                _add_run(p, text, bold=True, language=language)
+            i += 1
+            continue
+        if re.match(r"^\s*\d+[.)]\s", line):
+            level = _indent_level(line)
+            p = doc.add_paragraph()
+            _set_paragraph_format(p, space_before_pt=3,
+                                  indent_left_twip=LIST_INDENT_BASE_TWIP + level * LIST_INDENT_STEP_TWIP)
+            render_inline(p, stripped, language=language)
+            i += 1
+            continue
+        if re.match(r"^\s*[-*]\s", line):
+            level = _indent_level(line)
+            text = re.sub(r"^[-*]\s", "", stripped)
+            p = doc.add_paragraph()
+            _set_paragraph_format(p, space_before_pt=3,
+                                  indent_left_twip=LIST_INDENT_BASE_TWIP + level * LIST_INDENT_STEP_TWIP)
+            render_inline(p, text, language=language)
+            i += 1
+            continue
+        p = doc.add_paragraph()
+        _set_paragraph_format(p, space_before_pt=3)
+        render_inline(p, stripped, language=language)
+        i += 1
+
+
+_SIGNATURE_PATTERNS = [
+    re.compile(r"^#{1,3}\s*.*签字.*盖章", re.MULTILINE),
+    re.compile(r"^#{1,3}\s*.*签章", re.MULTILINE),
+    re.compile(r"[（(]\s*签字\s*[/／]?\s*盖章\s*[）)]"),
+    re.compile(r"签字\s*[/／]?\s*盖章\s*[：:]"),
+    re.compile(r"(以下无正文)"),
+    re.compile(r"^甲方[（(]?[^）)\n]*[）)]?[：:]\s*$", re.MULTILINE),
+    re.compile(r"^乙方[（(]?[^）)\n]*[）)]?[：:]\s*$", re.MULTILINE),
+    re.compile(r"^#{1,3}\s*(?:signatures?|signature page|execution)\s*$", re.MULTILINE | re.IGNORECASE),
+    re.compile(r"^\s*IN WITNESS WHEREOF\b", re.MULTILINE | re.IGNORECASE),
+    re.compile(r"^\s*By\s*:\s*(?:\[[^\n]*\]|_{2,}|[^\n]*)$", re.MULTILINE | re.IGNORECASE),
+]
+
+
+def has_signature_section(content):
+    return any(p.search(content) for p in _SIGNATURE_PATTERNS)
+
+
+def add_signature_block(doc, parties, language="en"):
+    zh = language.lower().startswith("zh")
+    p = doc.add_paragraph()
+    _set_paragraph_format(p, alignment=WD_ALIGN_PARAGRAPH.CENTER, space_before_pt=30, space_after_pt=10)
+    _add_run(p, "(以下无正文)" if zh else "(No further text)", color=COLOR_DARK_GREY, language=language)
+    for role in parties.keys():
+        doc.add_paragraph()
+        p = doc.add_paragraph()
+        _set_paragraph_format(p, space_before_pt=10)
+        _add_run(p, (f"{role}(签字/盖章):" if zh else f"{role} (signature/seal):"), bold=True, language=language)
+        doc.add_paragraph()
+        p = doc.add_paragraph()
+        _set_paragraph_format(p, space_before_pt=5)
+        _add_run(p, "法定代表人/授权代表:" if zh else "Authorized representative:", bold=True, language=language)
+        doc.add_paragraph()
+        p = doc.add_paragraph()
+        _set_paragraph_format(p, space_before_pt=5)
+        _add_run(p, "日期:    年    月    日" if zh else "Date:", bold=True, language=language)
+
+
+def add_disclaimer(doc, disclaimer, language):
+    doc.add_paragraph()
+    p = doc.add_paragraph()
+    try:
+        style = doc.styles[DISCLAIMER_STYLE_ID]
+    except KeyError:
+        style = doc.styles.add_style(DISCLAIMER_STYLE_ID, WD_STYLE_TYPE.PARAGRAPH)
+    p.style = style
+    _set_paragraph_format(p, space_before_pt=10)
+    _add_run(p, disclaimer, size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, italic=True, language=language)
+
+
+def _append_page_field(paragraph, field_code):
+    run = paragraph.add_run()
+    rPr = run._element.get_or_add_rPr()
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(int(SIZE_SMALL_PT * 2)))
+    rPr.append(sz)
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "999999")
+    rPr.append(color)
+    for kind, text in (("begin", None), (None, field_code), ("separate", None), ("end", None)):
+        if kind:
+            el = OxmlElement("w:fldChar")
+            el.set(qn("w:fldCharType"), kind)
+        else:
+            el = OxmlElement("w:instrText")
+            el.set(qn("xml:space"), "preserve")
+            el.text = text
+        run._element.append(el)
+
+
+def setup_header_footer(doc, title, language):
+    section = doc.sections[0]
+    for attr in ("top_margin", "right_margin", "bottom_margin", "left_margin"):
+        setattr(section, attr, Twips(PAGE_MARGIN_TWIP))
+    header_p = section.header.paragraphs[0]
+    header_p.text = ""
+    _set_paragraph_format(header_p, alignment=WD_ALIGN_PARAGRAPH.CENTER)
+    _add_run(header_p, title, size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+    footer_p = section.footer.paragraphs[0]
+    footer_p.text = ""
+    _set_paragraph_format(footer_p, alignment=WD_ALIGN_PARAGRAPH.CENTER)
+    lang = language.strip().lower()
+    if lang.startswith("zh"):
+        _add_run(footer_p, "第 ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+        _append_page_field(footer_p, "PAGE")
+        _add_run(footer_p, " 页 / 共 ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+        _append_page_field(footer_p, "NUMPAGES")
+        _add_run(footer_p, " 页", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+    elif lang.startswith("ja"):
+        _append_page_field(footer_p, "PAGE")
+        _add_run(footer_p, " / ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+        _append_page_field(footer_p, "NUMPAGES")
+        _add_run(footer_p, " ページ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+    else:
+        _add_run(footer_p, "Page ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+        _append_page_field(footer_p, "PAGE")
+        _add_run(footer_p, " of ", size_pt=SIZE_SMALL_PT, color=COLOR_GREY_TEXT, language=language)
+        _append_page_field(footer_p, "NUMPAGES")
+
+
+def validate_render_input(data):
+    if not isinstance(data, dict):
+        return ["input must be a JSON object"]
+    errors = []
+    content = data.get("content")
+    if not isinstance(content, str) or not content.strip():
+        errors.append("content must be a non-empty string")
+    if not isinstance(data.get("title"), str) or not data["title"].strip():
+        errors.append("title must be a non-empty string")
+    parties = data.get("parties")
+    if parties is not None and not isinstance(parties, dict):
+        errors.append("parties must be an object")
+    language = data.get("language")
+    if not isinstance(language, str) or not language.strip():
+        errors.append("language must be a non-empty string")
+    elif isinstance(parties, dict) and parties and not language.lower().startswith(("en", "zh")):
+        errors.append("parties-based signature generation supports English and Chinese only; "
+                      "include a localized signature block in content and omit parties for other languages")
+    disclaimer = data.get("disclaimer")
+    if not isinstance(disclaimer, str) or not disclaimer.strip():
+        errors.append("disclaimer must be a non-empty string localized to the document language")
+    return errors
+
+
+def cmd_render(args):
+    data = _load_json(args.spec, "spec")
+    errs = validate_render_input(data)
+    if errs:
+        sys.stderr.write("Input validation failed:\n" + "".join(f"  - {e}\n" for e in errs))
+        sys.exit(1)
+    doc = Document()
+    language = data["language"].strip()
+    title = data["title"].strip()
+    setup_header_footer(doc, title, language)
+    parse_markdown(doc, data["content"], language)
+    parties = data.get("parties") or {}
+    if not has_signature_section(data["content"]) and parties and language.lower().startswith(("en", "zh")):
+        add_signature_block(doc, parties, language)
+    add_disclaimer(doc, data["disclaimer"].strip(), language)
+    doc.save(args.output)
+    print(json.dumps({"output": args.output, "title": title, "language": language}, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------------------
+# check
+# ---------------------------------------------------------------------------
+
+def _today_patterns():
+    t = _dt.date.today()
+    return "|".join([
+        rf"{t.year}\s*年\s*0?{t.month}\s*月\s*0?{t.day}\s*日",
+        rf"{t.year}[-/.]0?{t.month}[-/.]0?{t.day}\b",
+        rf"\b{t.month}\s+{t.day}(st|nd|rd|th)?,?\s+{t.year}\b",
+        rf"\b{t.day}\s+{t.month}\s+{t.year}\b",
+    ])
+
+
+ERROR_PATTERNS = [
+    (r"auto[- ]?legal|AutoGLM|GPT|Claude|ChatGPT|Gemini", "AI product name in body"),
+    (r"(AI|artificial intelligence|language model)( assistant| generated| drafted)", "AI identity statement"),
+    (r"draft for informational purposes|not legal advice|does not constitute legal advice", "disclaimer text in body"),
+    (r"初稿参考|不构成(正式)?法律意见", "disclaimer text in body (zh)"),
+    (r"(?:not |un)verified (?:against|from) (?:the )?(?:original|primary|full)", "unverified-status annotation"),
+    (r"未经(原文|一手|全文|判决书)核[验实]", "unverified-status annotation (zh)"),
+    (r"secondary source|转引自", "second-hand source annotation"),
+    (r"legal_(statute|case)|web_(search|fetch)|tool_search|tool_invoke", "internal tool name"),
+    (r"https?://", "link in body"),
+    (r"\[[^\]]+\]\([^)]+\)", "Markdown link residue"),
+    (r"第[　\s]+号|字第号", "bare blank numbering — unknown numbers must use the explicit '第____号' blank style, not spaces"),
+    (r"^#{1,6}\s", "Markdown heading residue"),
+    (r"\*\*[^*]+\*\*", "Markdown bold residue"),
+    (r"^```", "Markdown code fence residue"),
+]
+
+WARN_PATTERNS = [
+    (r'"', "half-width double quotes — CJK documents should use “” (except inside English quotations)"),
+    (r"[\u4e00-\u9fff][!?]", "half-width !/? after CJK text — use full-width ！？"),
+    (r"待专业人士核实|to be verified by a (legal )?professional", "verification-pending wording — use a placeholder or delete"),
+    (r"经检索|据检索|通过检索(未|已)|search (found|did not find|returned no)", "search-process narration"),
+    (r"检索截至|as of (this |the )?(search|writing)|截至检索", "search-process / source narration"),
+    (r"至今|截至目前|as of today|now (overdue|expired)", "relative time anchor — confirm the anchor date comes from the task timeline"),
+    (r"未经核[验实]", "'unverified' wording — confirm it is procedural argument, not an internal annotation"),
+]
+
+DATE_HINT_RE = re.compile(
+    r"[〇零一二三四五六七八九十\d]{2,4}\s*年|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b|年\s+月\s+日")
+DISCLAIMER_STYLE_RE = re.compile(r'<w:pStyle\b[^>]*\bw:val=["\']AutoLegalDisclaimer["\']')
+DATED_TYPES_RE = re.compile(
+    r"起诉状|上诉状|答辩状|仲裁申请书|申请书|代理词|辩护词|决议|情况说明|意见书|"
+    r"summons|complaint|answer|petition|motion|brief|appeal|writ", re.IGNORECASE)
+BLANK_DATE_RE = re.compile(r"年[　 \t]+月[　 \t]*日|年[　 \t]*月[　 \t]+日|"
+                           r"\b(year|month|day)\s*[:：]\s*_{0,2}\s*$", re.IGNORECASE)
+
+
+def _check_blank_date(title, texts):
+    if not DATED_TYPES_RE.search(title):
+        return []
+    for line in texts[-8:]:
+        if BLANK_DATE_RE.search(line):
+            return ["bare blank signature date — fill it when the task timeline determines it; "
+                    "otherwise use the explicit '____-__-__' blank style: …" + line[:40] + "…"]
+    return []
+
+
+def _check_table_grid(path):
+    errs = []
+    try:
+        with zipfile.ZipFile(path) as z:
+            xml = z.read("word/document.xml").decode("utf-8", "ignore")
+    except Exception:
+        return []
+    adjacent = len(re.findall(r"</w:tbl>\s*<w:tbl>", xml))
+    if adjacent:
+        errs.append(f"{adjacent} adjacent table pair(s) with no separating paragraph — "
+                    "adjacent <w:tbl> elements merge on render and lose borders; insert a paragraph between them")
+    for m in re.finditer(r"本页无正文|this page intentionally left blank", xml):
+        before = xml[max(0, m.start() - 3000):m.start()]
+        if 'w:type="page"' not in before and "pageBreakBefore" not in before:
+            errs.append("'no further text on this page' marker without an explicit page break before it — "
+                        "natural pagination drifts across renderers and the marker becomes false")
+            break
+    tables = re.findall(r"<w:tbl>.*?</w:tbl>", xml, re.S)
+    missing = sum(1 for t in tables if "<w:tblGrid" not in t or "<w:gridCol" not in t)
+    if missing:
+        errs.append(f"{missing}/{len(tables)} table(s) missing <w:tblGrid> column widths — "
+                    "non-Word renderers distort the layout; write gridCol values matching each column's tcW")
+    return errs
+
+
+def _extract_paragraph_texts(path):
+    with zipfile.ZipFile(path) as z:
+        xml = z.read("word/document.xml").decode("utf-8", "ignore")
+    texts = []
+    for pm in re.finditer(r"<w:p[ >].*?</w:p>", xml, re.S):
+        px = pm.group(0)
+        if DISCLAIMER_STYLE_RE.search(px):
+            continue
+        text = html.unescape("".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", px))).strip()
+        if text:
+            texts.append(text)
+    return texts
+
+
+def check_docx(path):
+    errors, warns = [], []
+    try:
+        texts = _extract_paragraph_texts(path)
+    except Exception as exc:
+        return [f"cannot open: {exc}"], []
+    if not texts:
+        return ["document is empty"], []
+    full = "\n".join(texts)
+    title = texts[0]
+    errors.extend(_check_blank_date(title, texts))
+    errors.extend(_check_table_grid(path))
+    for pat, msg in ERROR_PATTERNS:
+        for line in texts:
+            if re.search(pat, line):
+                errors.append(f"{msg}: …{line[:60]}…")
+                break
+    for pat, msg in WARN_PATTERNS + [(_today_patterns(), "today's date in body — confirm it comes from the task timeline, not the generation date")]:
+        for line in texts:
+            if re.search(pat, line):
+                warns.append(f"{msg}: …{line[:60]}…")
+                break
+    if len(full) < 200:
+        warns.append(f"body very short ({len(full)} chars) — confirm the delivery is complete")
+    if not DATE_HINT_RE.search(full):
+        warns.append("no date or date-placeholder line detected — check the signature block")
+    return errors, warns
+
+
+def cmd_check(args):
+    any_error = False
+    report = []
+    for path in args.files:
+        errors, warns = check_docx(path)
+        report.append({"file": path, "errors": errors, "warnings": warns})
+        if not args.json:
+            print(f"== {path}")
+            for e in errors:
+                print(f"  ERROR {e}")
+            for w in warns:
+                print(f"  WARN  {w}")
+            if not errors and not warns:
+                print("  PASS")
+        any_error = any_error or bool(errors)
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    sys.exit(1 if any_error else 0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Open-source .docx helper (redline, render, check, comment)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("redline", help="apply replacements as tracked changes (+ optional comments)")
+    r.add_argument("input")
+    r.add_argument("edits")
+    r.add_argument("-o", "--output", required=True)
+    r.add_argument("--strict", action="store_true")
+
+    c = sub.add_parser("comment", help="add anchored comments to a .docx")
+    c.add_argument("input")
+    c.add_argument("comments")
+    c.add_argument("-o", "--output", required=True)
+    c.add_argument("--strict", action="store_true")
+
+    rd = sub.add_parser("render", help="render a JSON work-product contract to .docx")
+    rd.add_argument("spec")
+    rd.add_argument("-o", "--output", required=True)
+
+    ck = sub.add_parser("check", help="lint a deliverable .docx for residue and layout issues")
+    ck.add_argument("files", nargs="+")
+    ck.add_argument("--json", action="store_true")
+
+    args = ap.parse_args()
+    {"redline": cmd_redline, "comment": cmd_comment, "render": cmd_render, "check": cmd_check}[args.cmd](args)
 
 
 if __name__ == "__main__":
