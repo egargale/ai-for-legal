@@ -741,7 +741,9 @@ WARN_PATTERNS = [
 ]
 
 DATE_HINT_RE = re.compile(
-    r"[〇零一二三四五六七八九十\d]{2,4}\s*年|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b|年\s+月\s+日")
+    r"[〇零一二三四五六七八九十\d]{2,4}\s*年|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b|年\s+月\s+日"
+    r"|____[-/. ]?__[-/. ]?__|___+年|____年|\bYYYY[-/]?MM[-/]?DD\b|\bDD[/.-]MM[/.-]YYYY\b"
+    r"|^\s*(date|日期|datum|fecha|data)\s*[:：]", re.IGNORECASE | re.MULTILINE)
 DISCLAIMER_STYLE_RE = re.compile(r'<w:pStyle\b[^>]*\bw:val=["\']AutoLegalDisclaimer["\']')
 DATED_TYPES_RE = re.compile(
     r"起诉状|上诉状|答辩状|仲裁申请书|申请书|代理词|辩护词|决议|情况说明|意见书|"
