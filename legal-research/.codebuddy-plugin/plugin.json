@@ -1,7 +1,7 @@
 {
   "name": "legal-research",
   "version": "1.0.0",
-  "description": "First-party deep legal research over open official sources: EU legislation and guidance (Publications Office CELLAR, EDPB), Italian legislation (Normattiva), national legislation routing, and web search, producing a citation-verified research memo saved as Markdown and DOCX.",
+  "description": "First-party deep legal research over open official sources: EU CELLAR/EDPB, Italian Normattiva, national legislation routing, and web search, producing a citation-verified research memo (Markdown + DOCX).",
   "author": {
     "name": "Legal for CodeBuddy maintainers"
   },

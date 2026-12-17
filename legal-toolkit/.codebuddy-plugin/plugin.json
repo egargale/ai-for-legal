@@ -10,5 +10,6 @@
     "docx",
     "xlsx",
     "dashboard"
-  ]
+  ],
+  "license": "Apache-2.0"
 }

@@ -7,5 +7,6 @@
   },
   "dependencies": [
     "legal-toolkit"
-  ]
+  ],
+  "license": "Apache-2.0"
 }
