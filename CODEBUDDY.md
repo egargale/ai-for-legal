@@ -106,7 +106,7 @@ delegates to narrow worker agents. `scripts/lint-tool-scope.py` enforces:
 1. Orchestrators (agents with `Agent`) must not hold `Write`, `Edit`, `Bash`,
    or Slack tools; writers are separate worker leaves.
 2. `tools` uses CodeBuddy tool names (`Read`, `Grep`, `mcp__<server>__*`, …).
-3. No hardcoded `claude-*` model IDs — omit `model` and let user settings apply.
+3. No hardcoded model IDs (including legacy `claude-*` names) — omit `model` and let user settings apply.
 4. Worker outputs go under `~/.codebuddy/legal-for/<plugin>/outputs/`; Slack or
    other external channels are a `## Handoffs` section, never an auto-post.
 

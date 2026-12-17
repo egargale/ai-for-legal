@@ -23,7 +23,7 @@
    /privacy-legal:cold-start-interview
    ```
 
-6. **Connect a research tool.** Citations are flagged unverified without one. The plugin already lists the research MCP in its `mcp.json`; run `/mcp` to authorize or configure CourtListener, and you'll be prompted the first time a skill needs it.
+6. **Connect a research tool (optional).** Where a plugin lists a research MCP (for example CourtListener in `litigation-legal`), authorize it with `/mcp`; you'll also be prompted the first time a skill needs it. Without one, citations from model knowledge alone are flagged `[verify]`. For open official sources with no connector or API key, install `legal-research` and run `/legal-research:deep-research`.
 
 ## Install user-scoped, not project-scoped
 
@@ -60,13 +60,13 @@ The shared `legal-toolkit` plugin puts open-source document helpers on PATH: `le
 
 ## What's in the box
 
-12 practice-area plugins, the `legal-toolkit` helper plugin, 5 local scheduled workflows, 16+ connectors. The full reference is in [README.md](README.md).
+12 practice-area plugins, the `legal-toolkit` helper plugin, the `legal-research` deep-research plugin, 5 local scheduled workflows, 18 connectors. The full reference is in [README.md](README.md).
 
 ## Stuck?
 
 - **"Command not found"** after install → you forgot step 4. Run `/reload-plugins` or restart CodeBuddy Code.
 - **"Run setup first"** → run `/<plugin>:cold-start-interview` before any other command.
-- **Citations flagged `[verify]`** → connect a research tool (step 6). Without one, every cite is from training data, not a current database.
+- **Citations flagged `[verify]`** → connect a research tool (step 6) or run `/legal-research:deep-research`. Without one, every cite is from training data, not a current database.
 - **"I can't read [file]"** → most often this means the plugin is project-scoped and the file is outside the project folder. See "Install user-scoped, not project-scoped" above — reinstall user-scoped or move the file into the project folder.
 - **`legal-docx` / `legal-xlsx` fails to import** → run `pip install python-docx openpyxl lxml`.
 - **The plugin doesn't do X** → run `/legal-builder-hub:related-skills-surfacer` to find a better match, or check the plugin's README for "What this plugin does not do."

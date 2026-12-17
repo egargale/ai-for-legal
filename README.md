@@ -57,7 +57,7 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Launch Reviewer** | Reviews a product launch against your risk calibration | `product-legal` | `/product-legal:launch-review` |
 | **Marketing Claims Checker** | Flags copy that needs substantiation, reframing, or cutting | `product-legal` | `/product-legal:marketing-claims-review` |
 | **"Is this a problem?" Triage** | Fast answer for the quick Slack question — pattern-matches your calibration | `product-legal` | `/product-legal:is-this-a-problem` |
-| **Launch Watcher** | Watches the launch tracker for upcoming launches that need legal review | `product-legal` | scheduled agent / `/product-legal:launch-radar` |
+| **Launch Watcher** | Watches the launch tracker for upcoming launches that need legal review | `product-legal` | `/product-legal:launch-radar` |
 | **Reg Feed Watcher** | Polls regulatory feeds and writes the Monday-morning digest | `regulatory-legal` | `/regulatory-legal:reg-monitor` |
 | **On-demand Reg Check** | Check regulatory feeds now and report what's new since last check | `regulatory-legal` | `/regulatory-legal:reg-feed-watcher` |
 | **Policy Diff** | Diffs a specific regulatory change against the indexed policy library | `regulatory-legal` | `/regulatory-legal:policy-diff` |
@@ -117,7 +117,7 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Skill QA** | Evaluate a skill against the Legal Skill Design Framework | `legal-builder-hub` | `/legal-builder-hub:skills-qa` |
 | **Community Skill Recommender** | Suggest community skills based on recent activity in other plugins | `legal-builder-hub` | `/legal-builder-hub:related-skills-surfacer` |
 | **Community Skill Updater** | Check for updates to installed community skills | `legal-builder-hub` | `/legal-builder-hub:auto-updater` |
-| **Registry Sync** | Periodic check of watched registries for new and updated skills | `legal-builder-hub` | scheduled agent |
+| **Registry Sync** | Periodic check of watched registries for new and updated skills | `legal-builder-hub` | `/legal-builder-hub:registry-sync` |
 
 ## Repository Layout
 
@@ -149,8 +149,10 @@ Each plugin directory has the same shape:
   practice-profile.md               # template practice profile — filled in by /<plugin>:cold-start-interview
   README.md
   skills/                 # skills — each is a /<plugin>:<skill> slash command
-  agents/                 # scheduled agents (if any)
+  agents/                 # agents — workflow coordinators, workers, scheduled agents (if any)
   hooks/                  # pre- and post-tool hooks (if any)
+  mcp.json                # MCP connectors (if any)
+  bin/                    # PATH helpers (legal-toolkit, legal-research)
 ```
 
 ## Getting Started
@@ -178,13 +180,15 @@ Each plugin directory has the same shape:
 
 **Run the cold-start interview first.** Every other skill in a plugin reads from the practice profile it writes. Skipping setup is the single most common reason a skill produces generic output. The interview takes 10–20 minutes per plugin and will ask you to point at seed documents (a signed MSA, a playbook, a prior review memo — whatever fits the plugin). More seed material is better; a **quick start** option is available if you want to be productive in 2 minutes and refine later.
 
-**Start by connecting a research tool.** Everything else is better with one, and citations are unverified without one. See [MCP Connectors](#mcp-connectors) below for the full list — CourtListener, Trellis, Descrybe, and Solve Intelligence are the research tools the citation guardrails look for. Configure or authorize servers via `/mcp`.
+**Optionally connect a research tool.** Where a plugin ships a research connector, authorizing it lets tools verify citations against live databases; without one, citations from model knowledge alone are flagged `[verify]`. 
+
+# See [MCP Connectors](#mcp-connectors) for the full list — CourtListener, Trellis, Descrybe, and Solve Intelligence are the research tools the citation guardrails look for. Configure or authorize servers via `/mcp`. For open official sources with no connector or API key, install `legal-research` and run `/legal-research:deep-research`.
 
 Updates: `/plugin update`, then `/reload-plugins`.
 
 ### Scheduled workflows
 
-The renewal watcher, docket watcher, regulatory feed monitor, diligence grid, and launch radar run locally as CodeBuddy skills (`/<plugin>:<workflow>`) backed by a coordinator and narrow worker agents. Run them on demand, loop them with `/loop`, or schedule them with local cron invoking CodeBuddy in headless mode. Outputs land under `~/.codebuddy/legal-for/<plugin>/outputs/`; nothing posts to Slack or other channels automatically — the skill hands you a `## Handoffs` section to send after review.
+The renewal watcher (`commercial-legal:renewal-watcher`), docket watcher (`litigation-legal:docket-watcher`), regulatory feed monitor (`regulatory-legal:reg-monitor`), diligence grid (`corporate-legal:diligence-grid`), and launch radar (`product-legal:launch-radar`) run locally as CodeBuddy skills (`/<plugin>:<workflow>`) backed by a coordinator and narrow worker agents. Run them on demand, loop them with `/loop`, or schedule them with local cron invoking CodeBuddy in headless mode. Outputs land under `~/.codebuddy/legal-for/<plugin>/outputs/`; nothing posts to Slack or other channels automatically — the skill hands you a `## Handoffs` section to send after review.
 
 ## How It Fits Together
 
@@ -192,7 +196,7 @@ The renewal watcher, docket watcher, regulatory feed monitor, diligence grid, an
 |---|---|---|
 | **Plugins** | Self-contained practice-area bundles — skills, agents, hooks, and a template practice profile. Install the ones you need. | `<plugin>/` |
 | **Skills** | Domain expertise, conventions, and step-by-step methods CodeBuddy draws on automatically when relevant — and slash actions you trigger explicitly: `/commercial-legal:review`, `/privacy-legal:dsar-response`, `/litigation-legal:claim-chart`. | `<plugin>/skills/<skill>/SKILL.md` |
-| **Agents** | Scheduled or event-driven workflows (renewal watcher, docket watcher, reg-change monitor). Runs in the background, posts to a channel or writes a file. | `<plugin>/agents/` |
+| **Agents** | Workflow coordinators and narrow workers (renewal watcher, docket watcher, reg-change monitor, deep-research) and scheduled agents. Run on demand, with `/loop`, or from local cron in headless mode; outputs go to `~/.codebuddy/legal-for/` and nothing posts externally without review. | `<plugin>/agents/` |
 | **Practice profile** | Plain-English `practice-profile.md` describing your playbook, escalation rules, and house style. Every skill reads from it. | `~/.codebuddy/legal-for/<plugin>/practice-profile.md` |
 | **Connectors** | [MCP servers](https://modelcontextprotocol.io/) that wire CodeBuddy to your data — CLM, DMS, e-discovery, research platforms, productivity. | `mcp.json` (per plugin) |
 | **Document helpers** | Open-source `legal-docx`, `legal-xlsx`, and `legal-dashboard` commands installed with `legal-toolkit`. | `legal-toolkit/bin/` |
@@ -257,14 +261,14 @@ Community skills go through the same design review (`/legal-builder-hub:skills-q
 ## MCP Connectors
 
 > [!IMPORTANT]
-> **Connect a research tool first.** Every plugin ships with legal research connectors already configured — CourtListener, Trellis, Descrybe, Solve Intelligence, and others depending on practice area. You authorize them once, and from then on CodeBuddy pulls from authoritative sources and verifies its citations against current databases instead of relying on training knowledge. Citations that come through a research connector are tagged with the source. Citations from model knowledge alone are flagged `[verify]` and, if no research tool is connected at all, the reviewer note above the deliverable records that sources weren't verified so you know to check. The connectors are what make the cites trustworthy — set them up before you set up anything else.
+> **Connect a research tool (optional).** Where a practice area needs live research, the plugin ships the relevant research connectors already configured — CourtListener, Trellis, Descrybe, Solve Intelligence, and others depending on practice area. You authorize them once, and from then on CodeBuddy pulls from authoritative sources and verifies its citations against current databases instead of relying on training knowledge. Citations that come through a research connector are tagged with the source. Citations from model knowledge alone are flagged `[verify]` and, if no research tool is connected at all, the reviewer note above the deliverable records that sources weren't verified so you know to check. The connectors are what make the cites trustworthy — set them up before you set up anything else.
 
 These plugins ship connectors for the systems legal teams live in. A connector gives CodeBuddy the ability to read from and (where scoped) write to your data; the skills and commands use them.
 
 | Connector | What it gives CodeBuddy | Plugins | Notes |
 |---|---|---|---|
-| **Slack** | Read channels, search, send messages and canvases | all plugins | Your workspace |
-| **Google Drive** | Read docs, sheets, slides; fetch by link | all plugins | Your account |
+| **Slack** | Read channels, search, send messages and canvases | all 12 practice plugins | Your workspace |
+| **Google Drive** | Read docs, sheets, slides; fetch by link | all 12 practice plugins | Your account |
 | **Box** | Read files and folders in VDRs and matter rooms | `corporate-legal` | Your tenant |
 | **Ironclad** | Read the contract register, renewal dates, clauses | `commercial-legal` | Customer subscription |
 | **DocuSign / DocuSign CLM** | Envelope status, executed contracts, CLM metadata | `commercial-legal` | Customer subscription |
@@ -371,7 +375,7 @@ The full map across all plugins. The cold-start interview is the first thing to 
 | `/commercial-legal:review-proposals` | (internal) | Review and approve pending playbook update proposals |
 | `/commercial-legal:matter-workspace` | matter-workspace | Manage matter workspaces (practice-level) |
 | — | stakeholder-summary | Translates a review into a business-stakeholder summary |
-| scheduled | renewal-watcher (agent) | Weekly sweep of the renewal register |
+| `/commercial-legal:renewal-watcher` | renewal-watcher (coordinator + workers) | Sweep of the renewal register |
 | scheduled | deal-debrief (agent) | Weekly surface of signed agreements with deviations |
 | scheduled | playbook-monitor (agent) | Proposes playbook updates when a clause has drifted |
 
@@ -455,7 +459,7 @@ The full map across all plugins. The cold-start interview is the first thing to 
 | `/litigation-legal:deposition-prep` | deposition-prep | Deposition outline tied to case theory |
 | `/litigation-legal:privilege-log-review` | privilege-log-review | First-pass privilege log review with flags |
 | `/litigation-legal:brief-section-drafter` | brief-section-drafter | Draft a brief section in house style |
-| scheduled | docket-watcher (agent) | Monitors court dockets for filings and deadlines |
+| `/litigation-legal:docket-watcher` | docket-watcher (coordinator + workers) | Monitors court dockets for filings and deadlines |
 
 ### privacy-legal
 
@@ -493,7 +497,7 @@ The full map across all plugins. The cold-start interview is the first thing to 
 | `/regulatory-legal:policy-redraft` | policy-redraft | Marked-up policy redraft closing a gap — proposal for the policy owner's review |
 | `/regulatory-legal:comments` | (tracker) | Review open NPRM comment periods and deadlines |
 | `/regulatory-legal:matter-workspace` | matter-workspace | Manage matter workspaces (practice-level) |
-| scheduled | reg-change-monitor (agent) | Scheduled regulatory feed sweep with materiality filter |
+| `/regulatory-legal:reg-monitor` | reg-change-monitor (coordinator + workers) | Regulatory feed sweep with materiality filter |
 
 ### law-student
 
