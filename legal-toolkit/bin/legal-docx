@@ -76,6 +76,23 @@ def direct_runs(p):
     return [r for r in el if r.tag == qn("w:r")]
 
 
+def _paragraph_runs(el):
+    """All w:r descendants of a paragraph element in document order, including
+    runs inside w:ins / w:del / w:hyperlink, skipping deleted text."""
+    runs = []
+    for r in el.iter(qn("w:r")):
+        node = r.getparent()
+        deleted = False
+        while node is not None and node is not el:
+            if node.tag in (qn("w:del"), qn("w:moveFrom")):
+                deleted = True
+                break
+            node = node.getparent()
+        if not deleted:
+            runs.append(r)
+    return runs
+
+
 def run_text(run):
     return "".join(t.text or "" for t in run.findall(qn("w:t")))
 
@@ -94,21 +111,16 @@ def make_run(template, text, deleted=False):
 
 
 def locate_span(p, start_text=None, end_text=None):
-    """Return (first_run, last_run, start_offset, end_offset) for a text span, or None."""
-    runs = direct_runs(p)
+    """Return (runs_in_span, first_offset, last_offset) for a text span, or None.
+    Runs include those nested in w:ins / w:hyperlink; deleted text is skipped."""
+    runs = _paragraph_runs(p._p if hasattr(p, "_p") else p)
     texts = [run_text(r) for r in runs]
     full = "".join(texts)
     if start_text is None and end_text is None:
         for i, t in enumerate(texts):
             if t:
-                first = i
-                break
-        else:
-            return None
-        last = first
-        while last + 1 < len(runs) and not texts[last + 1]:
-            last += 1
-        return runs[first], runs[last], 0, len(texts[first])
+                return [runs[i]], 0, len(t)
+        return None
     if start_text is not None:
         s = full.find(start_text)
         if s < 0:
@@ -122,7 +134,12 @@ def locate_span(p, start_text=None, end_text=None):
         e += len(end_text)
     else:
         e = len(full)
-    return _runs_for_span(runs, texts, s, e)
+    sel = _runs_for_span(runs, texts, s, e)
+    if sel is None:
+        return None
+    first, last, _, _ = sel
+    i0, i1 = runs.index(first), runs.index(last)
+    return runs[i0:i1 + 1], 0, 0
 
 
 def _runs_for_span(runs, texts, m_start, m_end):
@@ -305,16 +322,7 @@ def cmd_comment(args):
             span = locate_span(p, item.get("start_text", item.get("anchor")), item.get("end_text"))
             if span is None:
                 raise ValueError("anchor text not found in paragraph")
-            r_first, r_last, _, _ = span
-            runs = []
-            started = False
-            for r in direct_runs(p):
-                if r is r_first:
-                    started = True
-                if started:
-                    runs.append(Run(r, p))
-                if r is r_last:
-                    break
+            runs = [Run(r, p) for r in span[0]]
             doc.add_comment(runs=runs, text=text, author=author, initials=author[:2].upper())
             entry["applied"] = 1
         except Exception as exc:
