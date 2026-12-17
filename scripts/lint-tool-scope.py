@@ -1,105 +1,110 @@
 #!/usr/bin/env python3
-# Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-"""Assert orchestrator `agent.yaml` files ship with scoped tool configs.
+"""Lint CodeBuddy agent tool scopes in this marketplace.
 
-Runs over every `managed-agent-cookbooks/*/agent.yaml` and checks the
-orchestrator's `tools:` block for the privilege-escalation gaps called out
-below — keeping write and external-channel access on the leaves, not the orchestrator:
+Checks every `<plugin>/agents/*.md` frontmatter:
 
-  1. No `mcp_toolset` entries on the orchestrator — MCP clients live on the
-     subagent leaves, not the parent.
-  2. No `write` enabled in any `agent_toolset*` config — only the designated
-     writer leaf gets Write.
-  3. No Slack tool (`slack_send_message` or any `slack_*`) granted. Orchestrators
-     emit `handoff_request` instead of calling Slack directly.
-
-Exits non-zero with a message naming the offending file + tool on any
-violation. Exits 0 and prints a one-line summary per cookbook on success.
+  1. `name` and `description` exist.
+  2. `tools`, when present, uses CodeBuddy tool names (Read, Write, Edit, Grep,
+     Glob, Bash, WebFetch, WebSearch, Agent, or `mcp__<server>__<tool>` /
+     `mcp__<server>__*`). Bracketed MCP entries are rejected.
+  3. No hardcoded `claude-*` model IDs; `model` is omitted so the user's
+     CodeBuddy model settings apply.
+  4. Orchestrators (agents that delegate via `Agent`) must be read-only: no
+     Write, Edit, Bash, or Slack tool.
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 import yaml
 
-
 ROOT = Path(__file__).resolve().parent.parent
-COOKBOOKS_DIR = ROOT / "managed-agent-cookbooks"
+BUILTINS = {
+    "Read", "Write", "Edit", "Grep", "Glob", "Bash", "WebFetch", "WebSearch",
+    "Agent", "Skill", "ToolSearch", "DeferExecuteTool", "NotebookEdit",
+    "TaskOutput", "TaskStop",
+}
+WRITE_TOOLS = {"Write", "Edit", "Bash", "NotebookEdit"}
 
 
-def _lint_one(path: Path) -> list[str]:
-    """Return a list of violation strings (empty if clean)."""
+def parse_frontmatter(text: str) -> dict:
+    if not text.startswith("---"):
+        return {}
+    end = text.find("\n---", 3)
+    if end == -1:
+        return {}
+    try:
+        return yaml.safe_load(text[3:end]) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def as_list(value) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        v = value.strip()
+        if v.startswith("[") and v.endswith("]"):
+            try:
+                parsed = yaml.safe_load(v)
+                if isinstance(parsed, list):
+                    return [str(x) for x in parsed]
+            except yaml.YAMLError:
+                pass
+        return [x.strip().strip("\"'") for x in v.split(",") if x.strip()]
+    if isinstance(value, list):
+        return [str(x) for x in value]
+    return [str(value)]
+
+
+def tool_valid(name: str) -> bool:
+    # CodeBuddy normalizes server-name symbols to underscores and treats a
+    # service-level `mcp__<server>__*` or an exact tool name as valid.
+    if name.startswith("mcp__"):
+        return bool(re.match(r"^mcp__[A-Za-z0-9_*]+(__[A-Za-z0-9_*]+)$", name))
+    return name in BUILTINS
+
+
+def lint_agent(path: Path) -> list[str]:
     errs: list[str] = []
-    with path.open() as f:
-        doc = yaml.safe_load(f)
-    tools = doc.get("tools") or []
-    for idx, entry in enumerate(tools):
-        if not isinstance(entry, dict):
-            errs.append(f"{path}: tools[{idx}] is not a mapping")
-            continue
-        ttype = entry.get("type", "")
-        if ttype == "mcp_toolset":
-            name = entry.get("mcp_server_name", "<unnamed>")
-            errs.append(
-                f"{path}: orchestrator must not carry mcp_toolset "
-                f"(mcp_server_name={name}); move to the subagent leaf"
-            )
-            continue
-        if not ttype.startswith("agent_toolset"):
-            continue
-        # Inspect per-tool configs.
-        default_cfg = entry.get("default_config") or {}
-        default_enabled = bool(default_cfg.get("enabled", False))
-        configs = entry.get("configs") or []
-        seen = set()
-        for cfg in configs:
-            if not isinstance(cfg, dict):
-                continue
-            name = cfg.get("name")
-            enabled = bool(cfg.get("enabled", default_enabled))
-            seen.add(name)
-            if enabled and name == "write":
-                errs.append(
-                    f"{path}: orchestrator must not enable 'write'; "
-                    f"only the writer leaf holds Write"
-                )
-            if enabled and isinstance(name, str) and name.startswith("slack"):
-                errs.append(
-                    f"{path}: orchestrator must not enable Slack tool '{name}'; "
-                    f"emit a handoff_request instead"
-                )
-        # If the default is enabled, it extends to every tool in the toolset —
-        # including write and Slack. We cannot enumerate the toolset here, so
-        # reject default-enabled on orchestrators outright.
-        if default_enabled:
-            errs.append(
-                f"{path}: orchestrator agent_toolset must have "
-                f"default_config.enabled=false; got default enabled=true"
-            )
+    fm = parse_frontmatter(path.read_text())
+    rel = path.relative_to(ROOT)
+    if not fm.get("name"):
+        errs.append(f"{rel}: missing `name`")
+    if not fm.get("description"):
+        errs.append(f"{rel}: missing `description`")
+    if isinstance(fm.get("model"), str) and fm["model"].startswith("claude-"):
+        errs.append(f"{rel}: hardcoded claude model id `{fm['model']}`; omit `model`")
+    tools = as_list(fm.get("tools"))
+    for t in tools:
+        if "(" in t or "[" in t:
+            errs.append(f"{rel}: bracketed tool entry `{t}` is not supported")
+        elif not tool_valid(t):
+            errs.append(f"{rel}: unknown tool `{t}`")
+    if "Agent" in tools:
+        bad = [t for t in tools if t in WRITE_TOOLS or (t.startswith("mcp__") and "slack" in t.lower())]
+        if bad:
+            errs.append(f"{rel}: orchestrator (has Agent) must not hold write/slack tools: {', '.join(bad)}")
     return errs
 
 
 def main() -> int:
-    if not COOKBOOKS_DIR.is_dir():
-        print(f"no cookbooks dir at {COOKBOOKS_DIR}", file=sys.stderr)
+    agents = sorted(ROOT.glob("*/agents/*.md"))
+    if not agents:
+        print("no agents found", file=sys.stderr)
         return 2
-    total_errs: list[str] = []
-    clean: list[str] = []
-    for agent_yaml in sorted(COOKBOOKS_DIR.glob("*/agent.yaml")):
-        errs = _lint_one(agent_yaml)
-        if errs:
-            total_errs.extend(errs)
-        else:
-            clean.append(agent_yaml.parent.name)
-    if total_errs:
+    all_errs: list[str] = []
+    for a in agents:
+        all_errs.extend(lint_agent(a))
+    if all_errs:
         print("tool-scope lint FAILED:", file=sys.stderr)
-        for e in total_errs:
+        for e in all_errs:
             print(f"  {e}", file=sys.stderr)
         return 1
-    for slug in clean:
-        print(f"  ✓ {slug:24s} orchestrator tool scope clean")
+    print(f"  ✓ tool-scope lint: {len(agents)} agents clean")
     return 0
 
 

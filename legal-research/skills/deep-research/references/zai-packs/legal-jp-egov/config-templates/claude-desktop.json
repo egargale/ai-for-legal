@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "legal-jp-egov": {
+      "command": "<ABSOLUTE_NODE_EXECUTABLE>",
+      "args": [
+        "<ABSOLUTE_EXTRACTED_DIRECTORY>/jp-egov/server.cjs"
+      ]
+    }
+  }
+}

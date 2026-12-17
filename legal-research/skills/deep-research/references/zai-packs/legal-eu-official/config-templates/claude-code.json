@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "legal-eu-official": {
+      "type": "stdio",
+      "command": "<ABSOLUTE_NODE_EXECUTABLE>",
+      "args": [
+        "<ABSOLUTE_EXTRACTED_DIRECTORY>/eu-official/server.cjs"
+      ]
+    }
+  }
+}

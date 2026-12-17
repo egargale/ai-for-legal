@@ -13,15 +13,15 @@ argument-hint: "[describe a proposed new practice — or omit / use --sweep for 
 # /policy-monitor
 
 **Sweep mode** (no argument or `--sweep`):
-1. Read `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md` → outputs folder path, policy document, last sweep date.
+1. Read `~/.codebuddy/legal-for/privacy-legal/practice-profile.md` → outputs folder path, policy document, last sweep date.
 2. Run the workflow below. Scan outputs folder for files since last sweep.
 3. For each output: extract approved practices → diff against current policy commitments.
 4. Classify gaps: REQUIRED (policy misrepresents current practice) vs ADVISABLE (policy silent).
 5. For each gap: quote current policy, describe gap, draft suggested language.
-6. Update Last policy sweep date in `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md`.
+6. Update Last policy sweep date in `~/.codebuddy/legal-for/privacy-legal/practice-profile.md`.
 
 **Direct query mode** (with description argument):
-1. Read `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md` → current policy commitments + actual policy document.
+1. Read `~/.codebuddy/legal-for/privacy-legal/practice-profile.md` → current policy commitments + actual policy document.
 2. Parse proposed practice. Diff against policy: data categories, purposes, third parties, retention, user rights, disclosure.
 3. Output: covered / missing / conflicting + suggested language for each gap + timing recommendation.
 
@@ -54,7 +54,7 @@ The output is always the same: here's the gap, here's the suggested language.
 
 ## Load current state
 
-Read `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md`:
+Read `~/.codebuddy/legal-for/privacy-legal/practice-profile.md`:
 - `## Who we are` → `## Regulatory footprint` — the regimes in scope (GDPR, CCPA / CPRA / other state consumer privacy, GLBA, HIPAA, FERPA, COPPA, VPPA, CPNI, etc.)
 - `## Privacy policy commitments` — the commitments extracted from the published policy
 - `## Outputs` — outputs folder path, policy document location, last sweep date
@@ -66,7 +66,7 @@ If `## Outputs` contains `[PLACEHOLDER]`:
 > folder path."
 
 Read the actual privacy policy document from the path in `## Outputs` → **Privacy
-policy document**. The commitments in the config CLAUDE.md are a summary; the actual document
+policy document**. The commitments in the config practice-profile.md are a summary; the actual document
 is authoritative for suggesting edits.
 
 ### Privacy commitments live on multiple surfaces — sweep all of them
@@ -127,7 +127,7 @@ If the outputs folder is empty or has no new files since the last sweep:
 > "No new outputs since [last sweep date]. Policy appears current with recent
 > practice. Next scheduled sweep: [date]."
 
-Update **Last policy sweep** in `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md` to today's date after completing the sweep.
+Update **Last policy sweep** in `~/.codebuddy/legal-for/privacy-legal/practice-profile.md` to today's date after completing the sweep.
 
 ### What to read in each output type
 
@@ -314,7 +314,7 @@ If ADVISABLE: "Can proceed; update at next policy refresh."]
 
 Policy language should:
 - Match the voice and style of the existing policy (read the actual document, not
-  just the config CLAUDE.md summary, before drafting)
+  just the config practice-profile.md summary, before drafting)
 - Be specific enough to be meaningful but not so specific that routine changes
   break it ("service providers who assist us in operating our business" ages better
   than naming every vendor)
@@ -335,15 +335,15 @@ to run `/privacy-legal:policy-monitor` weekly. Scheduled execution requires a
 scheduled-tasks integration, which is not bundled with this plugin.
 
 Whenever the sweep runs, it updates `## Outputs` → **Last policy sweep** in
-`~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md`, so the next sweep only looks at new files.
+`~/.codebuddy/legal-for/privacy-legal/practice-profile.md`, so the next sweep only looks at new files.
 
 ---
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 
-If the sweep surfaced more than ~10 drift findings, or any time the user asks: offer the dashboard (see CLAUDE.md `## Outputs → Dashboard offer for data-heavy outputs`). Shape the offer for this output — counts by surface (policy clause / PIA / DPA / triage), counts by severity, and a sortable grid of findings with source artifact and recommended remediation.
+If the sweep surfaced more than ~10 drift findings, or any time the user asks: offer the dashboard (see practice-profile.md `## Outputs → Dashboard offer for data-heavy outputs`). Shape the offer for this output — counts by surface (policy clause / PIA / DPA / triage), counts by severity, and a sortable grid of findings with source artifact and recommended remediation.
 
 ## What this skill does not do
 

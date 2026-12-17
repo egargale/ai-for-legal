@@ -11,7 +11,7 @@ argument-hint: "[--card for the one-page reference]"
 
 # /ramp
 
-1. Check `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` is set up. If placeholders: "Ask [professor] to run `/legal-clinic:cold-start-interview` first."
+1. Check `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` is set up. If placeholders: "Ask [professor] to run `/legal-clinic:cold-start-interview` first."
 2. Use the walkthrough below.
 3. Walk through: clinic context (from handbook) → commands → practice exercises (fake intake, practice draft, research roadmap) → verification habits.
 4. `--card`: generate the one-page reference card.
@@ -38,7 +38,7 @@ This skill is the guided walkthrough. It reads what the professor uploaded durin
 
 ## Load context
 
-`~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` → clinic profile, practice areas, jurisdiction, handbook path, supervision style, practice-area templates.
+`~/.codebuddy/legal-for/legal-clinic/practice-profile.md` → clinic profile, practice areas, jurisdiction, handbook path, supervision style, practice-area templates.
 
 If that file is missing or still has placeholders: "The clinic hasn't been set up yet. Ask [supervising professor] to run `/cold-start-interview` first."
 
@@ -52,13 +52,13 @@ If that file is missing or still has placeholders: "The clinic hasn't been set u
 
 ### Part 1: This clinic (5 min)
 
-Read from `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` and the ingested handbook. Cover, interactively:
+Read from `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` and the ingested handbook. Cover, interactively:
 
 - **Practice areas** — what the clinic handles, what it doesn't (and where to refer if someone walks in with an out-of-scope issue)
 - **Clients** — who they are, what they're facing, languages
 - **Jurisdiction** — which courts, which judges, what the local quirks are
 - **Case management** — how cases are tracked, where files live, what a well-documented case looks like
-- **Supervision** — how review works in this clinic (per the supervision style in CLAUDE.md). Be specific: "Before anything goes to a client or a court, [it goes in the review queue / you check with Professor X / etc.]"
+- **Supervision** — how review works in this clinic (per the supervision style in practice-profile.md). Be specific: "Before anything goes to a client or a court, [it goes in the review queue / you check with Professor X / etc.]"
 
 Don't lecture — check understanding. "So if a client comes in with an eviction notice but also mentions they're undocumented, what do you do?" (Answer: both issues get noted in intake; the immigration question may need a referral or a flag to the professor, depending on the clinic's scope.)
 
@@ -110,7 +110,7 @@ The habits that matter:
 - **Verify every citation** before it goes in anything. `/research-start` gives leads, not authorities.
 - **Check jurisdiction-specific details.** The plugin knows your state from setup, but local court quirks change — double-check against current local rules.
 - **When uncertain, it says so.** If an output has a `[UNCERTAIN: ...]` flag, that's a prompt to research or ask the professor, not to delete the flag and move on.
-- **[Supervision reminder per CLAUDE.md style]** — what gets reviewed before it goes out, and how.
+- **[Supervision reminder per practice-profile.md style]** — what gets reviewed before it goes out, and how.
 
 ### Closing
 
@@ -123,9 +123,9 @@ The habits that matter:
 Generate the one-page student reference card per the one-page card spec. Contents:
 
 - The commands (table from Part 2, condensed)
-- What Claude can help with / what it can't (starting points yes, final work product no, authoritative citations no)
+- What CodeBuddy can help with / what it can't (starting points yes, final work product no, authoritative citations no)
 - Verification habits (the bullets from Part 4)
-- Who to ask when stuck (professor name from CLAUDE.md)
+- Who to ask when stuck (professor name from practice-profile.md)
 
 Printable. One page. Hand it out on day one.
 

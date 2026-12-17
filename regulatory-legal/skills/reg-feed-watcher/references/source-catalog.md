@@ -15,6 +15,30 @@ discontinued — verify before configuring.
 
 ---
 
+## How to use this catalog by jurisdiction
+
+This catalog is the retrieval reference for **national legislation** and regulator output. Before searching, resolve the governing jurisdiction (the Legal Session's fixed jurisdiction per the Z.AI `legal-core-rules`; do not default to the US and do not silently switch jurisdictions). Then route by jurisdiction:
+
+1. **Identify the jurisdiction** — the country/region and, where it matters, the sub-national unit (US state, EU Member State, UK nation). If the question spans jurisdictions, keep each jurisdiction's authority separate and never transplant one jurisdiction's rules into another.
+2. **Check the jurisdiction's primary sources first** — official gazette / national statute database / legislature / regulator feeds listed in this catalog. The hierarchy is: constitutional/statutory text → regulations → case-law areas → official secondary sources.
+3. **If the jurisdiction is not listed below** — do not invent a feed URL or reuse another jurisdiction's source. Treat it as a gap: say what is missing, and either search the official national legislation database by name or ask the user to add a source under "Adding a source". Public-web search over national sources is the fallback, not a substitute for primary text.
+4. **Verify before citing** — a retrieved item is evidence of the text only after checking instrument identity, issuing body, effective/commencement date, amendments/repeals, territorial scope, and authority level. If the instrument cannot be verified, report it as unresolved rather than filling the gap from model memory.
+5. **Cite back to the primary source** — every item carries its source URL (the rule in `legal-core-rules`: link every retrieved source; never replace a link with "check the official database yourself").
+
+### Jurisdiction coverage in this catalog
+
+| Jurisdiction | Section | Primary sources available |
+|---|---|---|
+| US federal | _US Federal — Primary_ | Federal Register API, Regulations.gov, Congress.gov, SEC, FTC, CFPB, DOJ, FCC, HHS OCR, OFAC, BIS, DOL, NIST, CISA |
+| US states | _US State — Primary_ | CA AG, CPPA, NY/TX/IL/WA/CO/CT/VA/MA AGs, NYDFS |
+| EU / UK | _EU / UK — Primary_ | EDPB, European Commission Press Corner, EUR-Lex, ICO, CNIL, DPC, BfDI, ENISA, FCA, EDPS |
+| International | _International_ | OECD AI Policy Observatory, Council of Europe, UK Parliament Bills |
+| Other national jurisdictions (e.g. China, Japan, India, Australia, Canada, Singapore) | — | **not covered in this catalog** — add a section with the official national legislation database / gazette feed before relying on it |
+
+For jurisdictions not listed, open a section in this file with the official national
+legislation database, gazette, and regulator feeds; keep the same table columns
+(Source, Feed URL, Format, Covers, Auth, Notes) and note anything unverified with ⚠️.
+
 ## US Federal — Primary
 
 | Source | Feed URL | Format | Covers | Auth | Notes |

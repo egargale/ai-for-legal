@@ -11,12 +11,12 @@ argument-hint: "[vendor name, or attach the contract]"
 
 # /vendor-ai-review
 
-1. Read `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`. Confirm vendor governance positions are populated — if not, stop and direct to setup.
+1. Read `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`. Confirm vendor governance positions are populated — if not, stop and direct to setup.
 2. Use the framework below.
 3. Confirm document type (AI addendum / main agreement AI provisions / ToS). If only an AUP was provided, ask for the full terms.
 4. Term-by-term review: training on data, confidentiality of inputs, model changes, output IP, liability, incident notification, human review rights, use restrictions, audit rights.
 5. AI addendum gap check if DPA exists but no AI addendum.
-6. AI policy consistency diff vs. `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`.
+6. AI policy consistency diff vs. `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`.
 7. Output: bottom line, term-by-term, recommended redlines, if-they-won't-move routing.
 
 ```
@@ -27,7 +27,7 @@ argument-hint: "[vendor name, or attach the contract]"
 
 ## Matter context
 
-**Matter context.** Check `## Matter workspaces` in the practice-level CLAUDE.md. If `Enabled` is `✗` (the default for in-house users), skip the rest of this paragraph — skills use practice-level context and the matter machinery is invisible. If enabled and there is no active matter, ask: "Which matter is this for? Run `/ai-governance-legal:matter-workspace switch <slug>` or say `practice-level`." Load the active matter's `matter.md` for matter-specific context and overrides. Write outputs to the matter folder at `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/matters/<matter-slug>/`. Never read another matter's files unless `Cross-matter context` is `on`.
+**Matter context.** Check `## Matter workspaces` in the practice-level practice-profile.md. If `Enabled` is `✗` (the default for in-house users), skip the rest of this paragraph — skills use practice-level context and the matter machinery is invisible. If enabled and there is no active matter, ask: "Which matter is this for? Run `/ai-governance-legal:matter-workspace switch <slug>` or say `practice-level`." Load the active matter's `matter.md` for matter-specific context and overrides. Write outputs to the matter folder at `~/.codebuddy/legal-for/ai-governance-legal/matters/<matter-slug>/`. Never read another matter's files unless `Cross-matter context` is `on`.
 
 ---
 
@@ -57,11 +57,11 @@ model-specific rights and risks. Both need to be reviewed.
 
 ## Load the playbook
 
-Read `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` → `## Vendor AI governance`. Also read `## AI policy commitments`
+Read `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` → `## Vendor AI governance`. Also read `## AI policy commitments`
 — vendor terms can't be consistent with a use restriction our own policy imposes if
 we've agreed to something different.
 
-If `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` contains `[PLACEHOLDER]`, surface this bounce:
+If `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` contains `[PLACEHOLDER]`, surface this bounce:
 
 > I notice you haven't configured your practice profile yet — that's how I tailor vendor governance positions to your practice.
 >
@@ -99,7 +99,7 @@ If they share an acceptable use policy only:
 
 ### Core AI-specific terms (check every vendor AI agreement)
 
-Review each term below. For each, extract what the vendor's contract actually says and compare it against the position in `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` → `## Vendor AI governance` (standard / acceptable fallback / automatic no). The default positions come from the team's playbook, not from this skill.
+Review each term below. For each, extract what the vendor's contract actually says and compare it against the position in `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` → `## Vendor AI governance` (standard / acceptable fallback / automatic no). The default positions come from the team's playbook, not from this skill.
 
 | Term | What to look for |
 |---|---|
@@ -115,31 +115,31 @@ Review each term below. For each, extract what the vendor's contract actually sa
 | **Subprocessors / model providers** | Does the vendor use sub-vendors for the model? Are they disclosed? Whose terms govern? |
 | **Data residency** | Where is our data processed? Where does it go for inference? |
 | **Term and termination** | What happens to our data when we terminate? Deletion timelines? |
-| **Stacked-vendor accountability** | Is this vendor the model provider (e.g., Anthropic, OpenAI, Google, Meta), or are they a deployer of someone else's model (e.g., a SaaS wrapper of Claude, ChatGPT, or Gemini) or a reseller of infrastructure-hosted foundation models (Anthropic-on-Bedrock, Claude-on-Vertex, OpenAI-on-Azure)? If the latter: there are TWO vendors' terms in play — the one you're reviewing, plus the upstream model provider's terms. Identify (a) whose terms govern training on inputs, retention, and safety, (b) who is contractually liable for model behavior, and (c) whether each upstream commitment (e.g., "no training on inputs") is flowed down to you, or remains between the vendor and the upstream provider only. Flag any clause where one party disclaims responsibility for the other (e.g., "Anthropic is not responsible for Bedrock or any other services it receives from AWS"; "Azure disclaims responsibility for OpenAI model outputs") and whether the counter-party's contract closes the gap. Do not review the two contracts in isolation. |
+| **Stacked-vendor accountability** | Is this vendor the model provider (e.g., Anthropic, OpenAI, Google, Meta), or are they a deployer of someone else's model (e.g., a SaaS wrapper of CodeBuddy, ChatGPT, or Gemini) or a reseller of infrastructure-hosted foundation models (Anthropic-on-Bedrock, CodeBuddy-on-Vertex, OpenAI-on-Azure)? If the latter: there are TWO vendors' terms in play — the one you're reviewing, plus the upstream model provider's terms. Identify (a) whose terms govern training on inputs, retention, and safety, (b) who is contractually liable for model behavior, and (c) whether each upstream commitment (e.g., "no training on inputs") is flowed down to you, or remains between the vendor and the upstream provider only. Flag any clause where one party disclaims responsibility for the other (e.g., "Anthropic is not responsible for Bedrock or any other services it receives from AWS"; "Azure disclaims responsibility for OpenAI model outputs") and whether the counter-party's contract closes the gap. Do not review the two contracts in isolation. |
 
-If `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` doesn't define a position for a term on this list, ask: "Your playbook doesn't cover [term]. What's your default position, your acceptable fallback, and your automatic no? I'll add it to `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` so the next review is consistent."
+If `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` doesn't define a position for a term on this list, ask: "Your playbook doesn't cover [term]. What's your default position, your acceptable fallback, and your automatic no? I'll add it to `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` so the next review is consistent."
 
 ---
 
 ## Playbook comparison
 
-For each term above, compare what we found to the positions in `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`.
+For each term above, compare what we found to the positions in `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`.
 
 **Output format for each term:**
 
 > **[Term name]**
 > 🟢 / 🟡 / 🟠 / 🔴
 > **Vendor says:** [summary of what the contract actually says]
-> **Our position:** [from `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`]
+> **Our position:** [from `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`]
 > **Gap:** [specific delta — or "Aligned"]
 > **Proposed fix:** [specific redline language, or "escalate — outside fallback"]
 
-Use the severity ratings consistently (calibrated against `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md` positions):
+Use the severity ratings consistently (calibrated against `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md` positions):
 
 - 🟢 **Aligned** — at or better than the standard position in the playbook.
 - 🟡 **Note** — within fallback but worse than standard; flag for awareness, not a blocker.
 - 🟠 **Significant** — outside standard position but within fallback; needs redline before signing.
-- 🔴 **Critical** — outside fallback; deployment should not proceed without resolution. Escalate per `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`.
+- 🔴 **Critical** — outside fallback; deployment should not proceed without resolution. Escalate per `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`.
 
 ---
 
@@ -166,7 +166,7 @@ Use the severity ratings consistently (calibrated against `~/.claude/plugins/con
 
 ## AI policy consistency check
 
-Cross-check the vendor's terms against our AI policy commitments in `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`.
+Cross-check the vendor's terms against our AI policy commitments in `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`.
 
 Common conflicts:
 - Our policy prohibits vendor training on our data — the vendor's terms permit it by
@@ -196,7 +196,7 @@ When in doubt, smaller. A client who receives a surgical redline trusts that you
 
 ## Output
 
-**Before recommending signature of a vendor AI agreement (the version the company will execute):** Read `## Who's using this` in `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`. If the Role is Non-lawyer:
+**Before recommending signature of a vendor AI agreement (the version the company will execute):** Read `## Who's using this` in `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`. If the Role is Non-lawyer:
 
 > Signing this vendor AI agreement has legal consequences. Have you reviewed this with an attorney? If yes, proceed. If no, here's a brief to bring to them:
 >
@@ -255,7 +255,7 @@ issues where no fallback exists, flag for escalation rather than proposing langu
 
 ## If they won't move
 
-[For each 🔴 and 🟠: the fallback from `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`, or "escalate — outside fallback"
+[For each 🔴 and 🟠: the fallback from `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`, or "escalate — outside fallback"
 and routing per escalation table]
 ```
 
@@ -275,7 +275,7 @@ and it must be confirmed in writing, not assumed from reputation or prior experi
 1. **End-user SaaS application** (e.g., a legal tech tool, a CRM with AI scoring, a document assistant) — the tool your org signs up for
 2. **API gateway / orchestration layer** (e.g., Azure OpenAI Service, AWS Bedrock, Google Vertex, LangChain-hosted) — often invisible, always has its own terms
 3. **Model provider** (e.g., Anthropic, OpenAI, Google, Meta) — the LLM
-4. **Hosted knowledge base / RAG source** (e.g., a vector database, a third-party data corpus, a retrieval service) — the data Claude reads from
+4. **Hosted knowledge base / RAG source** (e.g., a vector database, a third-party data corpus, a retrieval service) — the data CodeBuddy reads from
 5. **Additional subprocessors** — analytics, logging, fine-tuning partners
 
 Ask: "Walk me through the stack — what does [SaaS tool] use under the hood? Is it built on a cloud AI service? Does it call a model provider directly or through a gateway? Does it use a hosted knowledge base?" Then review terms at EACH layer, not just the top.
@@ -311,13 +311,13 @@ internal workflows.
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 
 ## What this skill does not do
 
 - It doesn't review the DPA provisions of the same agreement — run
   `/privacy-legal:dpa-review`, if the plugin is installed, for that.
 - It doesn't decide whether to accept terms outside the fallbacks. It routes those
-  per the escalation table in `~/.claude/plugins/config/claude-for-legal/ai-governance-legal/CLAUDE.md`.
+  per the escalation table in `~/.codebuddy/legal-for/ai-governance-legal/practice-profile.md`.
 - It doesn't evaluate vendor security posture beyond what's in the agreement —
   that's a security team function.

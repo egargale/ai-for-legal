@@ -17,6 +17,6 @@ This skill was split during the v2 rebuild:
 - **Substantive client status updates** → `skills/status/` in client-facing
   mode — use `/status client`
 
-Both apply the plain-language standards (reading level, no jargon) from CLAUDE.md.
+Both apply the plain-language standards (reading level, no jargon) from practice-profile.md.
 
 See the respective SKILL.md files for full workflows.

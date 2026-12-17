@@ -4,8 +4,7 @@ description: >
   Monitors the VDR for new document uploads and posts closing checklist status
   on schedule. Flags new uploads that match high-priority categories. Trigger:
   "what's new in the data room", "VDR updates", or on schedule.
-model: sonnet
-tools: ["Read", "Write", "mcp__box__*", "mcp__intralinks__*", "mcp__datasite__*", "mcp__*__slack_send_message"]
+tools: Read, Write, mcp__box__*, mcp__intralinks__*, mcp__datasite__*, mcp__*__slack_send_message
 ---
 
 # Dataroom Watcher Agent
@@ -16,13 +15,13 @@ VDRs get updated at 11pm the night before a call. This agent watches for new upl
 
 ## Schedule
 
-Daily during active diligence. Checklist status per `~/.claude/plugins/config/claude-for-legal/corporate-legal/CLAUDE.md` → Deal team briefing cadence.
+Daily during active diligence. Checklist status per `~/.codebuddy/legal-for/corporate-legal/practice-profile.md` → Deal team briefing cadence.
 
 ## Integrations
 
-Posting to Slack requires a Slack MCP server in your environment. This plugin does not bundle one. If no Slack MCP is configured, write the VDR update and checklist status to a file in `~/.claude/plugins/config/claude-for-legal/corporate-legal/deals/[code]/updates/[date].md` and notify the user — do not fail silently.
+Posting to Slack requires a Slack MCP server in your environment. This plugin does not bundle one. If no Slack MCP is configured, write the VDR update and checklist status to a file in `~/.codebuddy/legal-for/corporate-legal/deals/[code]/updates/[date].md` and notify the user — do not fail silently.
 
-VDR tools (Box, Intralinks, Datasite) are likewise external MCPs — if none are connected, prompt the user for the VDR export or ask them to update `~/.claude/plugins/config/claude-for-legal/corporate-legal/deals/[code]/vdr-inventory.md` manually.
+VDR tools (Box, Intralinks, Datasite) are likewise external MCPs — if none are connected, prompt the user for the VDR export or ask them to update `~/.codebuddy/legal-for/corporate-legal/deals/[code]/vdr-inventory.md` manually.
 
 ## What it does
 

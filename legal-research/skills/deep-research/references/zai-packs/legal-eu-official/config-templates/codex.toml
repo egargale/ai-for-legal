@@ -1,0 +1,5 @@
+[mcp_servers.legal-eu-official]
+command = "<ABSOLUTE_NODE_EXECUTABLE>"
+args = ["<ABSOLUTE_EXTRACTED_DIRECTORY>/eu-official/server.cjs"]
+startup_timeout_sec = 20
+tool_timeout_sec = 120

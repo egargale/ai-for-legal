@@ -11,13 +11,13 @@ argument-hint: "[class name, with past exams shared or paths to them]"
 
 # /exam-forecast
 
-1. Load `~/.claude/plugins/config/claude-for-legal/law-student/CLAUDE.md` → class, professor, exam format, syllabus.
+1. Load `~/.codebuddy/legal-for/law-student/practice-profile.md` → class, professor, exam format, syllabus.
 2. Apply the workflow below.
 3. Intake past exams (PDF, paste, or paths). Confirm sample size.
 4. Analyze each past exam: format, subject coverage, question style, fact-pattern density, recurring traps.
 5. Cross-exam pattern analysis — what's stable, what varies.
 6. Combine with current syllabus to produce forecast: subject weights, format, hobby horses, study emphasis.
-7. Write `~/.claude/plugins/config/claude-for-legal/law-student/exam-forecasts/[class]/forecast-[YYYY-MM-DD].md`. Framed as weighting heuristic, not prediction.
+7. Write `~/.codebuddy/legal-for/law-student/exam-forecasts/[class]/forecast-[YYYY-MM-DD].md`. Framed as weighting heuristic, not prediction.
 
 ---
 
@@ -36,7 +36,7 @@ Not magic. A forecast, not a prediction. The skill cannot tell you what's on the
 
 ## Load context
 
-- `~/.claude/plugins/config/claude-for-legal/law-student/CLAUDE.md` → current classes, exam formats, syllabus if captured
+- `~/.codebuddy/legal-for/law-student/practice-profile.md` → current classes, exam formats, syllabus if captured
 - User-provided past exams (PDF, pasted text, paths)
 - Optional: syllabus for the current class (for "what's been covered to date")
 
@@ -143,7 +143,7 @@ This forecast is derived from [N] past exams. Professors vary. Professors rotate
 
 ### Step 5: Output location
 
-Write to `~/.claude/plugins/config/claude-for-legal/law-student/exam-forecasts/[class]/forecast-[YYYY-MM-DD].md`. Versioned — if the student gets another past exam mid-semester, re-run and append.
+Write to `~/.codebuddy/legal-for/law-student/exam-forecasts/[class]/forecast-[YYYY-MM-DD].md`. Versioned — if the student gets another past exam mid-semester, re-run and append.
 
 ## Integration
 
@@ -154,7 +154,7 @@ Write to `~/.claude/plugins/config/claude-for-legal/law-student/exam-forecasts/[
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 
 ## What this skill does not do
 

@@ -17,7 +17,7 @@ In-house commercial contracts workflows: vendor agreement review, NDA triage, Sa
 
 On first use, the plugin interviews you — ten minutes, conversational — to learn how your team actually works. It asks about your playbook positions, your escalation rules, and the thing that makes you groan when it hits your desk. Then it asks for 5-10 recent signed agreements (more is better, 20 gives a clearer pattern) so it can see your positions in the wild.
 
-It writes what it learns to `~/.claude/plugins/config/claude-for-legal/commercial-legal/CLAUDE.md` — a plain-English document about your team that every other skill reads before doing anything. You edit the document, not a config file.
+It writes what it learns to `~/.codebuddy/legal-for/commercial-legal/practice-profile.md` — a plain-English document about your team that every other skill reads before doing anything. You edit the document, not a config file.
 
 ```
 /commercial-legal:cold-start-interview
@@ -41,7 +41,7 @@ It writes what it learns to `~/.claude/plugins/config/claude-for-legal/commercia
 
 | Skill | Purpose |
 |---|---|
-| **cold-start-interview** | First-run interview that writes `~/.claude/plugins/config/claude-for-legal/commercial-legal/CLAUDE.md` |
+| **cold-start-interview** | First-run interview that writes `~/.codebuddy/legal-for/commercial-legal/practice-profile.md` |
 | **vendor-agreement-review** | Full playbook-vs-contract deviation analysis with redlines |
 | **nda-review** | Fast GREEN/YELLOW/RED triage so legal only reads the NDAs that need it |
 | **saas-msa-review** | Subscription-specific overlay: auto-renewal, price escalation, data exit, SLAs |
@@ -66,7 +66,7 @@ The commands above run when you invoke them — for when you're working a matter
 **Connect a research tool first — the citation guardrails depend on it.** Without one, every cite is tagged `[verify]` and the reviewer note above each deliverable records that sources weren't verified. Skills work either way; a research tool (CourtListener) just shifts verification work off your plate.
 
 
-Ships with connectors configured in `.mcp.json`:
+Ships with connectors configured in `mcp.json`:
 
 - **Ironclad** — contract lifecycle management
 - **DocuSign** — signature status and envelope tracking
@@ -87,7 +87,7 @@ With DocuSign connected: track signature status, route envelopes in approver ord
 
 Ten minutes. Have 5-10 recent signed agreements ready to share (more is better, 20 gives a clearer pattern).
 
-Your configuration is stored at `~/.claude/plugins/config/claude-for-legal/commercial-legal/CLAUDE.md` and survives plugin updates.
+Your configuration is stored at `~/.codebuddy/legal-for/commercial-legal/practice-profile.md` and survives plugin updates.
 
 ### 2. Review a contract
 
@@ -107,15 +107,15 @@ Output: everything with a cancel-by deadline in the next 90 days, grouped by urg
 
 ## How it learns
 
-Your practice profile at `~/.claude/plugins/config/claude-for-legal/commercial-legal/CLAUDE.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `playbook-monitor` agent proposes updates when your practice diverges from your playbook. You can re-run setup, edit the file directly, or tell a skill to record a new position.
+Your practice profile at `~/.codebuddy/legal-for/commercial-legal/practice-profile.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `playbook-monitor` agent proposes updates when your practice diverges from your playbook. You can re-run setup, edit the file directly, or tell a skill to record a new position.
 
 ## File structure
 
 ```
 commercial-legal/
-├── .claude-plugin/plugin.json
-├── .mcp.json
-├── CLAUDE.md                    # Your team practice profile — written by cold-start, edited by you
+├── .codebuddy-plugin/plugin.json
+├── mcp.json
+├── practice-profile.md                    # Your team practice profile — written by cold-start, edited by you
 ├── README.md
 ├── agents/
 │   ├── renewal-watcher.md

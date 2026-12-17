@@ -11,7 +11,7 @@ argument-hint: "[optional: practice area hint]"
 
 # /client-intake
 
-1. Load `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` → practice areas, intake templates, supervision style, flag triggers.
+1. Load `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` → practice areas, intake templates, supervision style, flag triggers.
 2. Use the workflow below.
 3. Route to practice-area template. Listen for cross-area issues throughout.
 4. Conflict check flags. Triage classification.
@@ -31,15 +31,15 @@ Intake is one of the biggest bottlenecks in clinics. A student might spend 45 mi
 
 This skill structures the conversation, produces the write-up, spots issues across practice areas, and flags conflicts — so the student's time goes to analysis, not transcription.
 
-**What it doesn't do:** decide whether to take the case. That's the student's analysis and the professor's judgment. Claude accelerates the information-gathering and structuring, not the lawyering.
+**What it doesn't do:** decide whether to take the case. That's the student's analysis and the professor's judgment. CodeBuddy accelerates the information-gathering and structuring, not the lawyering.
 
 ## Load context
 
-`~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` → practice areas, intake templates (per practice area if multiple), supervision style, jurisdiction, flag triggers.
+`~/.codebuddy/legal-for/legal-clinic/practice-profile.md` → practice areas, intake templates (per practice area if multiple), supervision style, jurisdiction, flag triggers.
 
 ## Read the supervisor guide
 
-Check for a practice-area guide at `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`. If one exists, use its intake questions, red flags, and good-fit criteria instead of the generic defaults below. If one doesn't exist, use the generic intake and note at the end of the intake summary: "This was a generic intake — your supervisor can tailor the questions for your clinic type with `/legal-clinic:build-guide`."
+Check for a practice-area guide at `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`. If one exists, use its intake questions, red flags, and good-fit criteria instead of the generic defaults below. If one doesn't exist, use the generic intake and note at the end of the intake summary: "This was a generic intake — your supervisor can tailor the questions for your clinic type with `/legal-clinic:build-guide`."
 
 When the intake starts before the practice area is routed (Step 1 of the workflow below), re-check for the guide after routing — the guide path depends on which practice area the intake landed in.
 
@@ -55,7 +55,7 @@ From the answer, route to the appropriate intake template. If the clinic handles
 
 ### Step 2: Practice-area-specific intake
 
-Each practice area asks different questions. Use the template from `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` for this area. Defaults if none provided:
+Each practice area asks different questions. Use the template from `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` for this area. Defaults if none provided:
 
 **Immigration:**
 - Current status and how entered
@@ -102,7 +102,7 @@ Note every cross-area issue in the summary. The clinic may handle it, refer it, 
 
 ### Step 4: Conflict check flags
 
-Per whatever conflict-check process `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` describes. At minimum:
+Per whatever conflict-check process `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` describes. At minimum:
 
 - Opposing party name(s) — does the clinic represent or have represented them?
 - Related parties — anyone else the student or clinic might have a conflict with?
@@ -123,7 +123,7 @@ Not a case-acceptance decision — a triage input:
 
 ### Step 6: Supervision flag check
 
-Per `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` supervision style and flag triggers. If formal queue or configurable flags are enabled, and a trigger is present (deadline mentioned, DV indicator, immigration status at issue, etc.), note the flag.
+Per `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` supervision style and flag triggers. If formal queue or configurable flags are enabled, and a trigger is present (deadline mentioned, DV indicator, immigration status at issue, etc.), note the flag.
 
 ### Step 7: Deadline handoff — required deliverable
 
@@ -171,7 +171,7 @@ Rules:
 
 ## Legal issues identified
 
-*Every statutory, ordinance, regulatory, rule, or case citation in this section carries a provenance tag (see plugin CLAUDE.md `## Shared guardrails` for the tag vocabulary). `[user provided]` if the supervisor uploaded the text, `[statute / regulator site]` if you fetched it this session from an official source, a research-connector tag (`[CourtListener]`, etc.) if it came from a tool result in this conversation, `[model knowledge — verify]` otherwise. The default is `[model knowledge — verify]`. A supervising attorney who cannot verify a cite against a connector needs to see the tag to know what to check first.*
+*Every statutory, ordinance, regulatory, rule, or case citation in this section carries a provenance tag (see plugin practice-profile.md `## Shared guardrails` for the tag vocabulary). `[user provided]` if the supervisor uploaded the text, `[statute / regulator site]` if you fetched it this session from an official source, a research-connector tag (`[CourtListener]`, etc.) if it came from a tool result in this conversation, `[model knowledge — verify]` otherwise. The default is `[model knowledge — verify]`. A supervising attorney who cannot verify a cite against a connector needs to see the tag to know what to check first.*
 
 ### Primary ([practice area])
 - [Issue 1]: [one line with any cite tagged, e.g., "RLTO §5-12-080 `[model knowledge — verify]`"]
@@ -205,10 +205,10 @@ If none, omit this section.]
 
 ## Jurisdictional notes
 
-*Every statute, ordinance, rule, or case citation in this section carries a provenance tag — same vocabulary as `## Legal issues identified`. Default `[model knowledge — verify]`. When no research connector is reachable for this session, record it in the **Sources:** line of the reviewer note (see plugin CLAUDE.md `## Outputs`) — do not emit a standalone banner.*
+*Every statute, ordinance, rule, or case citation in this section carries a provenance tag — same vocabulary as `## Legal issues identified`. Default `[model knowledge — verify]`. When no research connector is reachable for this session, record it in the **Sources:** line of the reviewer note (see plugin practice-profile.md `## Outputs`) — do not emit a standalone banner.*
 
 [State-specific or local-rule-specific issues relevant to this case type, per
-CLAUDE.md jurisdiction, with each cite tagged]
+practice-profile.md jurisdiction, with each cite tagged]
 
 ## Supervision flags
 
@@ -244,5 +244,5 @@ Store practice-area-specific question sets at `references/intake-templates/[area
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 

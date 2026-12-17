@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "serverId": "legal-jp-egov",
+  "version": "1.0.1",
+  "toolContractVersion": "jp-egov-official-mcp-v1",
+  "toolContractHash": "d9106d1e26aafd6b612fd2790c280e4a47107a0f524458900d83673cb0abba24",
+  "bundleHashAlgorithm": "sha256-path-content-v1",
+  "runtimeFile": "../runtime/mcp-runtime.cjs",
+  "bundleHash": "0b59e1cb905021a5f685da7730ae4eb3266e3ff3e7281d0a73b44687d4c8cb9e",
+  "toolsFile": "tools.json",
+  "entryFile": "server.cjs"
+}

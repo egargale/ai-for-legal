@@ -21,7 +21,7 @@ This plugin does **not** draft patent claims. Patent prosecution with claim stra
 
 On first use, the plugin interviews you — ten to fifteen minutes, conversational — to learn how your practice actually works. It asks about your practice area mix, your jurisdiction footprint, your enforcement posture, your approval matrix, and your escalation triggers. Then it asks for your portfolio list, brand guidelines, C&D templates, enforcement playbook, and OSS policy — whatever you have — so it can extract rather than making you re-type.
 
-It writes what it learns to `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md` — a plain-English document about your practice that every other skill reads before doing anything. You edit the document, not a config file.
+It writes what it learns to `~/.codebuddy/legal-for/ip-legal/practice-profile.md` — a plain-English document about your practice that every other skill reads before doing anything. You edit the document, not a config file.
 
 ```
 /ip-legal:cold-start-interview
@@ -36,7 +36,7 @@ It writes what it learns to `~/.claude/plugins/config/claude-for-legal/ip-legal/
 | Command | Does |
 |---|---|
 | `/ip-legal:cold-start-interview` | Run (or re-run) the cold-start interview |
-| `/ip-legal:cease-desist [context]` | Cease-and-desist — send, or triage an inbound one, with the approval routing your CLAUDE.md requires |
+| `/ip-legal:cease-desist [context]` | Cease-and-desist — send, or triage an inbound one, with the approval routing your practice-profile.md requires |
 | `/ip-legal:takedown [context]` | DMCA takedown — send, respond to a received notice, or draft a counter-notice |
 | `/ip-legal:clearance [mark]` | First-pass trademark clearance — knockout + confusion analysis, attorney still signs off |
 | `/ip-legal:fto-triage [product / claim scope]` | Freedom-to-operate triage — surfaces blocking references for attorney review |
@@ -51,7 +51,7 @@ It writes what it learns to `~/.claude/plugins/config/claude-for-legal/ip-legal/
 
 | Skill | Purpose |
 |---|---|
-| **cold-start-interview** | First-run interview that writes `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md` |
+| **cold-start-interview** | First-run interview that writes `~/.codebuddy/legal-for/ip-legal/practice-profile.md` |
 | **cease-desist** | Draft or triage a C&D; routes through the approval matrix before sending |
 | **takedown** | DMCA notice, response to a received takedown, or counter-notice |
 | **clearance** | Knockout search + likelihood-of-confusion first pass for a proposed mark |
@@ -79,7 +79,7 @@ The legal research connectors in this plugin aren't just data sources — they'r
 
 ## Integrations
 
-Ships with connectors configured in `.mcp.json`:
+Ships with connectors configured in `mcp.json`:
 
 - **Solve Intelligence** — patent and non-patent literature search, SEP technical standards, prior art, claim analysis
 - **CourtListener** — U.S. court opinions, PACER dockets, citation verification
@@ -103,7 +103,7 @@ With Drive or Slack connected: portfolio exports, C&D templates, and enforcement
 
 Ten to fifteen minutes. Have your portfolio list, brand guidelines (if any), a C&D template (if any), and your OSS policy (if any) ready to share.
 
-Your configuration is stored at `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md` and survives plugin updates.
+Your configuration is stored at `~/.codebuddy/legal-for/ip-legal/practice-profile.md` and survives plugin updates.
 
 ### 2. Clear a mark
 
@@ -125,9 +125,9 @@ Output: registrations with renewal, affidavit, or maintenance deadlines in the n
 
 ```
 ip-legal/
-├── .claude-plugin/plugin.json
-├── .mcp.json
-├── CLAUDE.md                    # Your practice profile — written by cold-start, edited by you
+├── .codebuddy-plugin/plugin.json
+├── mcp.json
+├── practice-profile.md                    # Your practice profile — written by cold-start, edited by you
 ├── README.md
 ├── agents/
 │   └── ip-renewal-watcher.md
@@ -151,14 +151,14 @@ ip-legal/
 The plugin reads user-specific configuration from:
 
 ```
-~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md
+~/.codebuddy/legal-for/ip-legal/practice-profile.md
 ```
 
-This path survives plugin updates. The `CLAUDE.md` that ships with the plugin is a template — it is replaced every upgrade. The cold-start interview writes your populated version to the config path above; from then on, edit that file directly when something changes.
+This path survives plugin updates. The `practice-profile.md` that ships with the plugin is a template — it is replaced every upgrade. The cold-start interview writes your populated version to the config path above; from then on, edit that file directly when something changes.
 
 ## How it learns
 
-Your practice profile at `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `ip-renewal-watcher` agent tracks the portfolio register and surfaces upcoming renewal deadlines at your cadence. You can re-run setup, edit the file directly, or tell a skill to record a new position.
+Your practice profile at `~/.codebuddy/legal-for/ip-legal/practice-profile.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `ip-renewal-watcher` agent tracks the portfolio register and surfaces upcoming renewal deadlines at your cadence. You can re-run setup, edit the file directly, or tell a skill to record a new position.
 
 ## Notes
 

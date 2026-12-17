@@ -6,7 +6,7 @@ argument-hint: "[witness name]"
 
 # /deposition-prep
 
-1. Load `~/.claude/plugins/config/claude-for-legal/litigation-legal/CLAUDE.md` → case theory, key facts.
+1. Load `~/.codebuddy/legal-for/litigation-legal/practice-profile.md` → case theory, key facts.
 2. Follow the workflow and reference below.
 3. Pull docs authored by / mentioning witness from eDiscovery platform.
 4. Build outline: background, key docs, topics tied to theory, impeachment material.
@@ -27,7 +27,7 @@ For US depositions, declarations, and affidavits: different rules, but the same 
 
 ## Destination check
 
-Before producing output, check where it's going. If the user has named a destination (a channel, a distribution list, a counterparty, "everyone"), ask whether it's inside the privilege circle. Public channels, company-wide lists, counterparty/opposing counsel, vendors, and clients (for work product) waive the protection. When the destination looks outside the circle, flag it and offer (a) the privileged version for legal only, (b) a sanitized version for the broader channel, or (c) both — don't silently apply a privileged header and then help paste it somewhere the header won't protect it. See the canonical `## Shared guardrails → Destination check` in this plugin's CLAUDE.md.
+Before producing output, check where it's going. If the user has named a destination (a channel, a distribution list, a counterparty, "everyone"), ask whether it's inside the privilege circle. Public channels, company-wide lists, counterparty/opposing counsel, vendors, and clients (for work product) waive the protection. When the destination looks outside the circle, flag it and offer (a) the privileged version for legal only, (b) a sanitized version for the broader channel, or (c) both — don't silently apply a privileged header and then help paste it somewhere the header won't protect it. See the canonical `## Shared guardrails → Destination check` in this plugin's practice-profile.md.
 
 ## Purpose
 
@@ -35,7 +35,7 @@ A depo outline is a map: background → lock in the good facts → confront with
 
 ## Record fidelity — quotes and pinpoints
 
-Two rules that govern every citation and every quotation pulled from the record into this outline. Canonical statement lives in the plugin's `CLAUDE.md` shared guardrails; repeated here because an impeachment confrontation built on a misquoted prior statement or a misgrounded transcript cite collapses the impeachment.
+Two rules that govern every citation and every quotation pulled from the record into this outline. Canonical statement lives in the plugin's `practice-profile.md` shared guardrails; repeated here because an impeachment confrontation built on a misquoted prior statement or a misgrounded transcript cite collapses the impeachment.
 
 **Verbatim quotes from the record must be verbatim.** Never put quotation marks around words attributed to opposing counsel, the witness, another deponent, the court, or any record document unless you have the exact passage in front of you and can cite to it. When you want to characterize what someone said but can't find the exact words:
 
@@ -58,9 +58,9 @@ A depo outline is read aloud in real time. That's oral advocacy, not written. It
 
 ## Load context
 
-`~/.claude/plugins/config/claude-for-legal/litigation-legal/CLAUDE.md` → case theory (theory, pivot fact, key facts for/against), eDiscovery platform.
+`~/.codebuddy/legal-for/litigation-legal/practice-profile.md` → case theory (theory, pivot fact, key facts for/against), eDiscovery platform.
 
-**Conflicts gate — unbypassable.** Before building an outline, check `~/.claude/plugins/config/claude-for-legal/litigation-legal/matters/_log.yaml` for the matter slug. If the matter is not in `_log.yaml`, refuse and route:
+**Conflicts gate — unbypassable.** Before building an outline, check `~/.codebuddy/legal-for/litigation-legal/matters/_log.yaml` for the matter slug. If the matter is not in `_log.yaml`, refuse and route:
 
 > "I don't see [matter slug] in the matter log. Run `/litigation-legal:matter-intake` first so the conflicts check runs and the matter workspace is set up. I won't build a deposition outline on a matter that hasn't been intaken — the conflicts check is the gate."
 
@@ -111,7 +111,7 @@ Each topic is a thing you want to establish or explore. Organize around the theo
 - How they interacted with the key players
 
 **Good facts (lock them in before confronting):**
-- Facts from `~/.claude/plugins/config/claude-for-legal/litigation-legal/CLAUDE.md` → key facts for us, that this witness can establish
+- Facts from `~/.codebuddy/legal-for/litigation-legal/practice-profile.md` → key facts for us, that this witness can establish
 - Documents that support our theory, authored or received by this witness
 
 **Bad facts (confront with documents):**

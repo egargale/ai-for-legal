@@ -1,17 +1,10 @@
-# Claude for Legal
+# AI for Legal — CodeBuddy plugins
 
 Reference agents, skills, and data connectors for the legal workflows we see most — in-house commercial, privacy, product, corporate, employment, litigation, regulatory, AI governance, IP, and the learning side of the practice (law school clinics and students).
 
 > **New here?** Start with [QUICKSTART.md](QUICKSTART.md) — install in 60 seconds. This README is the full reference.
 
-Everything here is available **two ways from one source**: install it as a [Claude Cowork](https://claude.com/product/cowork) or [Claude Code](https://claude.com/product/claude-code) plugin, or deploy it through the [Claude Managed Agents API](https://docs.claude.com/en/api/managed-agents) behind your own workflow engine. Same system prompt, same skills — you choose where it runs.
-
-## Getting started in Cowork
-- [Install Claude Desktop](https://claude.com/download)
-- Get access to Claude Cowork
-- Follow the instructions in the video below:
-
-https://github.com/user-attachments/assets/51394f0a-5277-4fe2-b81c-5c5e9ac876b5
+Everything here is a **CodeBuddy Code plugin marketplace**. Install a plugin, run its cold-start interview, and the skills, agents, and connectors work locally — no proprietary API and no cloud deployment required.
 
 > [!IMPORTANT]
 > **Every output from these plugins is a draft for attorney review — not legal advice, not a legal conclusion, not a substitute for a lawyer.** They are built with guardrails that reflect that: source attribution on every citation, conservative defaults on privilege and subjective legal calls, jurisdiction assumptions surfaced, and explicit gates before anything is filed, sent, or relied on. A lawyer reviews, verifies, and takes professional responsibility for anything that leaves the building. These plugins make that review faster; they do not replace it.
@@ -20,8 +13,8 @@ https://github.com/user-attachments/assets/51394f0a-5277-4fe2-b81c-5c5e9ac876b5
 
 What's in the repo:
 
-- **Practice-area plugins** covering in-house, firm, and academic legal work — each one built around a cold-start interview that learns your playbook and a `CLAUDE.md` practice profile that every skill reads from.
-- **Managed-agent cookbooks** for the scheduled, eyes-on-the-feed workflows (renewal watcher, docket watcher, regulatory feed monitor, diligence grid, launch radar).
+- **Practice-area plugins** covering in-house, firm, and academic legal work — each one built around a cold-start interview that learns your playbook and a `practice-profile.md` practice profile that every skill reads from.
+- **Scheduled workflows** (renewal watcher, docket watcher, regulatory feed monitor, diligence grid, launch radar) that run locally through CodeBuddy skills and narrow worker agents, or on a local scheduler.
 - **MCP connectors** across general productivity (Slack, Google Drive, Box) and legal-specific systems (Ironclad, DocuSign, iManage, Everlaw, CourtListener, and more).
 - **[Named agents](#agents)** — end-to-end workflow agents (Vendor Agreement Reviewer, DSAR Responder, Termination Reviewer, Claim Chart Builder, …) with job-style names and a single command to run each one.
 
@@ -34,7 +27,7 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Vendor Agreement Reviewer** | Reviews a vendor MSA against your playbook and produces a redline memo | `commercial-legal` | `/commercial-legal:review` |
 | **NDA Triager** | GREEN/YELLOW/RED triage of inbound NDAs so only the hard ones hit a lawyer's desk | `commercial-legal` | `/commercial-legal:review` |
 | **Amendment Tracer** | Traces how a contract has changed across its base agreement and every amendment | `commercial-legal` | `/commercial-legal:amendment-history` |
-| **Renewal Watcher** | Scans the contract register for cancel-by and renewal deadlines | `commercial-legal` | scheduled agent |
+| **Renewal Watcher** | Scans the contract register for cancel-by and renewal deadlines | `commercial-legal` | `/commercial-legal:renewal-watcher` |
 | **Deal Debrief** | Weekly sweep of signed agreements with playbook deviations — prompts the attorney to log context while memory is fresh | `commercial-legal` | scheduled agent |
 | **Playbook Monitor** | Watches the deviation log and proposes playbook updates when a clause has drifted | `commercial-legal` | scheduled agent |
 | **Escalation Router** | Routes contract issues to the right approver and drafts the ask | `commercial-legal` | `/commercial-legal:escalation-flagger` |
@@ -46,6 +39,7 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Closing Checklist Driver** | Tracks every condition, consent, document, and filing blocking close | `corporate-legal` | `/corporate-legal:closing-checklist` |
 | **Integration Runbook** | Phased post-closing integration plan with consent tracking and weekly status | `corporate-legal` | `/corporate-legal:integration-management` |
 | **Data Room Watcher** | Monitors the VDR for new uploads and posts closing checklist status on schedule | `corporate-legal` | scheduled agent |
+| **Diligence Grid** | VDR watch + tabular extraction grid with typed cells and quotes | `corporate-legal` | `/corporate-legal:diligence-grid` |
 | **Termination Reviewer** | Runs a proposed termination against jurisdiction-specific risk flags | `employment-legal` | `/employment-legal:termination-review` |
 | **Hire Reviewer** | Reviews offer letters and restrictive covenants with a jurisdiction check | `employment-legal` | `/employment-legal:hiring-review` |
 | **Worker Classification Screener** | Tests a proposed engagement against the controlling state test | `employment-legal` | `/employment-legal:worker-classification` |
@@ -63,8 +57,8 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Launch Reviewer** | Reviews a product launch against your risk calibration | `product-legal` | `/product-legal:launch-review` |
 | **Marketing Claims Checker** | Flags copy that needs substantiation, reframing, or cutting | `product-legal` | `/product-legal:marketing-claims-review` |
 | **"Is this a problem?" Triage** | Fast answer for the quick Slack question — pattern-matches your calibration | `product-legal` | `/product-legal:is-this-a-problem` |
-| **Launch Watcher** | Watches the launch tracker for upcoming launches that need legal review | `product-legal` | scheduled agent |
-| **Reg Feed Watcher** | Polls regulatory feeds and writes the Monday-morning digest | `regulatory-legal` | scheduled agent |
+| **Launch Watcher** | Watches the launch tracker for upcoming launches that need legal review | `product-legal` | scheduled agent / `/product-legal:launch-radar` |
+| **Reg Feed Watcher** | Polls regulatory feeds and writes the Monday-morning digest | `regulatory-legal` | `/regulatory-legal:reg-monitor` |
 | **On-demand Reg Check** | Check regulatory feeds now and report what's new since last check | `regulatory-legal` | `/regulatory-legal:reg-feed-watcher` |
 | **Policy Diff** | Diffs a specific regulatory change against the indexed policy library | `regulatory-legal` | `/regulatory-legal:policy-diff` |
 | **Gap Tracker** | Open gaps tracker — what's flagged and not yet closed | `regulatory-legal` | `/regulatory-legal:gaps` |
@@ -85,7 +79,7 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **IP Portfolio Tracker** | Registrations, renewals, maintenance fees, use declarations | `ip-legal` | `/ip-legal:portfolio` |
 | **IP Renewal Watcher** | Scheduled deadline report from the IP portfolio register | `ip-legal` | scheduled agent |
 | **Claim Chart Builder** | Element-by-element claim chart, patent or civil cause of action | `litigation-legal` | `/litigation-legal:claim-chart` |
-| **Docket Watcher** | Monitors court dockets for filings and deadlines | `litigation-legal` | scheduled agent |
+| **Docket Watcher** | Monitors court dockets for filings and deadlines | `litigation-legal` | `/litigation-legal:docket-watcher` |
 | **Demand Letter Drafter** | Drafts a demand with FRE 408 awareness and a send gate | `litigation-legal` | `/litigation-legal:demand-draft` |
 | **Demand Intake** | Pre-drafting context gathering — parties, facts, basis, leverage, privilege | `litigation-legal` | `/litigation-legal:demand-intake` |
 | **Demand Received Triage** | Triages an inbound demand — options, portfolio cross-check, handoff | `litigation-legal` | `/litigation-legal:demand-received` |
@@ -125,8 +119,6 @@ Each agent is named for the workflow it runs. They're the most common surface �
 | **Community Skill Updater** | Check for updates to installed community skills | `legal-builder-hub` | `/legal-builder-hub:auto-updater` |
 | **Registry Sync** | Periodic check of watched registries for new and updated skills | `legal-builder-hub` | scheduled agent |
 
-For Managed Agent deployment — `agent.yaml`, leaf-worker subagents, steering-event examples, and per-agent security notes — see **[managed-agent-cookbooks/](./managed-agent-cookbooks)**.
-
 ## Repository Layout
 
 ```
@@ -142,16 +134,10 @@ litigation-legal/         # portfolio, matters, holds, demands, depo prep, claim
 legal-clinic/             # clinic setup, student ramp, intake, deadlines, memos, handoffs
 law-student/              # Socratic drilling, outlining, IRAC, bar prep, flashcards
 legal-builder-hub/        # community skill discovery and install with a trust gate
-external_plugins/         # partner-built plugins maintained by their vendors
-  cocounsel-legal/        # Thomson Reuters — Westlaw Deep Research via the CoCounsel Legal MCP
-managed-agent-cookbooks/  # Claude Managed Agent cookbooks — one dir per scheduled agent
-  diligence-grid/
-  docket-watcher/
-  launch-radar/
-  reg-monitor/
-  renewal-watcher/
-scripts/                  # deploy-managed-agent.sh · validate.py · orchestrate.py · lint-tool-scope.py · test-cookbooks.sh
-.claude-plugin/
+legal-toolkit/            # open-source document helpers (tracked-changes docx, xlsx, HTML dashboards)
+legal-research/           # first-party deep research (CELLAR/EDPB, Normattiva, national legislation)
+scripts/                  # lint-tool-scope.py · validate.py
+.codebuddy-plugin/
   marketplace.json        # plugin registry
 ```
 
@@ -159,8 +145,8 @@ Each plugin directory has the same shape:
 
 ```
 <plugin>/
-  .claude-plugin/plugin.json
-  CLAUDE.md               # template practice profile — filled in by /<plugin>:cold-start-interview
+  .codebuddy-plugin/plugin.json
+  practice-profile.md               # template practice profile — filled in by /<plugin>:cold-start-interview
   README.md
   skills/                 # skills — each is a /<plugin>:<skill> slash command
   agents/                 # scheduled agents (if any)
@@ -169,29 +155,22 @@ Each plugin directory has the same shape:
 
 ## Getting Started
 
-### Claude Cowork
-
-In Cowork:
-
-1. Open the **Cowork** tab.
-2. Click **Customize** in the left sidebar.
-3. Click **Browse plugins** and install the ones you want, **or** upload a custom plugin file (any plugin directory zipped up).
-
-After install, skills fire automatically when relevant, slash commands are available via `/`, and the scheduled agents run on the cadence set in their frontmatter.
-
-### Claude Code
+### CodeBuddy Code
 
 ```bash
-# Add the marketplace (use the absolute path to this repo or a GitHub URL)
+# Add the marketplace (absolute path to this repo, or a Git URL)
 /plugin marketplace add <path-to-this-repo>
 
 # Install a plugin — pick the ones that match your practice
-/plugin install commercial-legal@claude-for-legal
-/plugin install privacy-legal@claude-for-legal
-/plugin install corporate-legal@claude-for-legal
+/plugin install commercial-legal@codebuddy-for-legal
+/plugin install privacy-legal@codebuddy-for-legal
+/plugin install corporate-legal@codebuddy-for-legal
 
-# Restart Claude Code, then run setup for each plugin you installed.
-# This writes your practice profile to ~/.claude/plugins/config/claude-for-legal/<plugin>/CLAUDE.md
+# Also add the shared document helpers (a dependency of the practice plugins)
+/plugin install legal-toolkit@codebuddy-for-legal
+
+# Run setup for each plugin you installed. This writes your practice
+# profile to ~/.codebuddy/legal-for/<plugin>/practice-profile.md
 /commercial-legal:cold-start-interview
 /privacy-legal:cold-start-interview
 /corporate-legal:cold-start-interview
@@ -199,37 +178,25 @@ After install, skills fire automatically when relevant, slash commands are avail
 
 **Run the cold-start interview first.** Every other skill in a plugin reads from the practice profile it writes. Skipping setup is the single most common reason a skill produces generic output. The interview takes 10–20 minutes per plugin and will ask you to point at seed documents (a signed MSA, a playbook, a prior review memo — whatever fits the plugin). More seed material is better; a **quick start** option is available if you want to be productive in 2 minutes and refine later.
 
-**Start by connecting a research tool.** Everything else is better with one, and citations are unverified without one. See [MCP Connectors](#mcp-connectors) below for the full list — CourtListener, Trellis, Descrybe, and Solve Intelligence are the research tools the citation guardrails look for.
+**Start by connecting a research tool.** Everything else is better with one, and citations are unverified without one. See [MCP Connectors](#mcp-connectors) below for the full list — CourtListener, Trellis, Descrybe, and Solve Intelligence are the research tools the citation guardrails look for. Configure or authorize servers via `/mcp`.
 
-Updates: `/plugin update`.
+Updates: `/plugin update`, then `/reload-plugins`.
 
-### Claude Managed Agents
+### Scheduled workflows
 
-For the scheduled agents — regulatory feed monitor, renewal watcher, docket watcher, diligence grid, launch radar — deploy behind your own orchestrator:
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-scripts/deploy-managed-agent.sh reg-monitor
-scripts/deploy-managed-agent.sh renewal-watcher
-scripts/deploy-managed-agent.sh docket-watcher
-scripts/deploy-managed-agent.sh diligence-grid
-scripts/deploy-managed-agent.sh launch-radar
-```
-
-Each template under [`managed-agent-cookbooks/`](./managed-agent-cookbooks) references the same system prompt and skills as its plugin counterpart. The deploy script resolves file references, uploads skills, creates leaf-worker subagents, and POSTs the orchestrator to `/v1/agents`. See [`scripts/orchestrate.py`](./scripts/orchestrate.py) for a reference event loop that routes `handoff_request` events between agents via your own orchestration layer.
-
-> **Research Preview:** subagent delegation (`callable_agents`) is a preview capability and supports a single delegation level. See per-agent READMEs for security tier and handoff guidance.
+The renewal watcher, docket watcher, regulatory feed monitor, diligence grid, and launch radar run locally as CodeBuddy skills (`/<plugin>:<workflow>`) backed by a coordinator and narrow worker agents. Run them on demand, loop them with `/loop`, or schedule them with local cron invoking CodeBuddy in headless mode. Outputs land under `~/.codebuddy/legal-for/<plugin>/outputs/`; nothing posts to Slack or other channels automatically — the skill hands you a `## Handoffs` section to send after review.
 
 ## How It Fits Together
 
 | | What it is | Where it lives |
 |---|---|---|
 | **Plugins** | Self-contained practice-area bundles — skills, agents, hooks, and a template practice profile. Install the ones you need. | `<plugin>/` |
-| **Skills** | Domain expertise, conventions, and step-by-step methods Claude draws on automatically when relevant — and slash actions you trigger explicitly: `/commercial-legal:review`, `/privacy-legal:dsar-response`, `/litigation-legal:claim-chart`. | `<plugin>/skills/<skill>/SKILL.md` |
+| **Skills** | Domain expertise, conventions, and step-by-step methods CodeBuddy draws on automatically when relevant — and slash actions you trigger explicitly: `/commercial-legal:review`, `/privacy-legal:dsar-response`, `/litigation-legal:claim-chart`. | `<plugin>/skills/<skill>/SKILL.md` |
 | **Agents** | Scheduled or event-driven workflows (renewal watcher, docket watcher, reg-change monitor). Runs in the background, posts to a channel or writes a file. | `<plugin>/agents/` |
-| **Practice profile** | Plain-English `CLAUDE.md` describing your playbook, escalation rules, and house style. Every skill reads from it. | `~/.claude/plugins/config/claude-for-legal/<plugin>/CLAUDE.md` |
-| **Connectors** | [MCP servers](https://modelcontextprotocol.io/) that wire Claude to your data — CLM, DMS, e-discovery, research platforms, productivity. | `.mcp.json` (per plugin) |
-| **Managed-agent cookbooks** | `agent.yaml` + depth-1 subagents + steering examples for headless deployment. | `managed-agent-cookbooks/<slug>/` |
+| **Practice profile** | Plain-English `practice-profile.md` describing your playbook, escalation rules, and house style. Every skill reads from it. | `~/.codebuddy/legal-for/<plugin>/practice-profile.md` |
+| **Connectors** | [MCP servers](https://modelcontextprotocol.io/) that wire CodeBuddy to your data — CLM, DMS, e-discovery, research platforms, productivity. | `mcp.json` (per plugin) |
+| **Document helpers** | Open-source `legal-docx`, `legal-xlsx`, and `legal-dashboard` commands installed with `legal-toolkit`. | `legal-toolkit/bin/` |
+| **Deep research** | First-party `/legal-research:deep-research` over EU CELLAR/EDPB, Italian Normattiva, national-legislation routing, and web search; writes a cited memo + DOCX. | `legal-research/` (`bin/legal-research`) |
 
 Everything is markdown and JSON. No build step.
 
@@ -268,14 +235,7 @@ Grouped by where the work sits. Each plugin's cold-start interview is what tailo
 | Plugin | What it adds |
 |---|---|
 | **[legal-builder-hub](./legal-builder-hub)** | Community skill discovery and install with a real trust layer — watched registries, a QA framework (`/legal-builder-hub:skills-qa`), SHA-pinned updates, and a mandatory trust check before anything lands in your environment. |
-
-### External / partner-built
-
-Plugins under [`external_plugins/`](./external_plugins) are built and maintained by their vendors. They install from this marketplace like any other plugin, but the vendor owns the code, the connector, and the support channel.
-
-| Plugin | Built by | What it adds |
-|---|---|---|
-| **[cocounsel-legal](./external_plugins/cocounsel-legal)** | Thomson Reuters | Westlaw Deep Research with fully cited reports — caselaw, statutes, regulations, Practical Law, and secondary sources across up to three U.S. jurisdictions per run. Requires a CoCounsel Legal subscription with the MCP connector enabled. Support: cocounselsupport@tr.com. |
+| **[legal-research](./legal-research)** | Deep legal research over open official sources — EU CELLAR/EDPB, Italian Normattiva, national-legislation routing, and web search — producing a citation-verified memo (Markdown + DOCX). |
 
 ## The trust layer for community legal skills
 
@@ -297,15 +257,14 @@ Community skills go through the same design review (`/legal-builder-hub:skills-q
 ## MCP Connectors
 
 > [!IMPORTANT]
-> **Connect a research tool first.** Every plugin ships with legal research connectors already configured — CourtListener, Trellis, Descrybe, Solve Intelligence, and others depending on practice area. You authorize them once, and from then on Claude pulls from authoritative sources and verifies its citations against current databases instead of relying on training knowledge. Citations that come through a research connector are tagged with the source. Citations from model knowledge alone are flagged `[verify]` and, if no research tool is connected at all, the reviewer note above the deliverable records that sources weren't verified so you know to check. The connectors are what make the cites trustworthy — set them up before you set up anything else.
+> **Connect a research tool first.** Every plugin ships with legal research connectors already configured — CourtListener, Trellis, Descrybe, Solve Intelligence, and others depending on practice area. You authorize them once, and from then on CodeBuddy pulls from authoritative sources and verifies its citations against current databases instead of relying on training knowledge. Citations that come through a research connector are tagged with the source. Citations from model knowledge alone are flagged `[verify]` and, if no research tool is connected at all, the reviewer note above the deliverable records that sources weren't verified so you know to check. The connectors are what make the cites trustworthy — set them up before you set up anything else.
 
-These plugins ship connectors for the systems legal teams live in. A connector gives Claude the ability to read from and (where scoped) write to your data; the skills and commands use them.
+These plugins ship connectors for the systems legal teams live in. A connector gives CodeBuddy the ability to read from and (where scoped) write to your data; the skills and commands use them.
 
-| Connector | What it gives Claude | Plugins | Notes |
+| Connector | What it gives CodeBuddy | Plugins | Notes |
 |---|---|---|---|
 | **Slack** | Read channels, search, send messages and canvases | all plugins | Your workspace |
 | **Google Drive** | Read docs, sheets, slides; fetch by link | all plugins | Your account |
-| **CoCounsel Legal (Thomson Reuters)** | Westlaw Deep Research — cited reports across caselaw, statutes, regulations, Practical Law | `cocounsel-legal` | Customer subscription; OAuth |
 | **Box** | Read files and folders in VDRs and matter rooms | `corporate-legal` | Your tenant |
 | **Ironclad** | Read the contract register, renewal dates, clauses | `commercial-legal` | Customer subscription |
 | **DocuSign / DocuSign CLM** | Envelope status, executed contracts, CLM metadata | `commercial-legal` | Customer subscription |
@@ -324,31 +283,29 @@ These plugins ship connectors for the systems legal teams live in. A connector g
 | **Atlassian (Jira)** | Launch tracker, issue tracking | `product-legal` | Customer workspace |
 | **Asana** | Launch tracker, project tracking | `product-legal` | Customer workspace |
 
-> Connectors marked "customer subscription" need the customer's own account and API key. Configure them in each plugin's `.mcp.json` or via `claude mcp` in your Claude Code setup.
+> Connectors marked "customer subscription" need the customer's own account and API key. Configure them in each plugin's `mcp.json` or via `/mcp` in CodeBuddy.
 
 > **Building a connector?** See [CONNECTORS.md](./CONNECTORS.md) for what a good legal MCP server looks like and how to submit yours for inclusion.
 
-## Claude for Microsoft 365
+## Word and Excel output
 
-Lawyers live in Word and Excel. **Every contract-touching skill in this repo is authored to work in the Claude for Word sidebar, with tracked changes as the output mode.** That's `commercial-legal:review` (vendor agreements, NDAs, SaaS subscriptions), `commercial-legal:amendment-history`, `ip-legal:ip-clause-review`, `ai-governance-legal:vendor-ai-review`, `privacy-legal:dpa-review`, and the diligence extraction in `corporate-legal`. A reviewer accepts or rejects each change exactly as they would for a human markup — numbering, defined terms, cross-references, and styles are preserved.
+Lawyers live in Word and Excel. Contract-touching skills (`commercial-legal:review`, `commercial-legal:amendment-history`, `ip-legal:ip-clause-review`, `ai-governance-legal:vendor-ai-review`, `privacy-legal:dpa-review`, and the diligence extraction in `corporate-legal`) produce **tracked-changes `.docx`** redlines using the bundled open-source `legal-docx` helper (`python-docx` + `lxml`), so a reviewer accepts or rejects each change exactly as they would for a human markup — numbering, defined terms, cross-references, and styles are preserved.
 
-The Excel-facing skills produce workbooks that open cleanly: `corporate-legal:tabular-review` writes a multi-sheet `.xlsx` with a sources sheet, `litigation-legal:claim-chart` writes an element-by-element claim chart with citation columns, `corporate-legal:entity-compliance` writes the compliance register with deadline columns, and `commercial-legal:renewal-tracker` exports the renewal register sorted by cancel-by date.
+`corporate-legal:tabular-review` writes a multi-sheet `.xlsx` with a sources sheet, `litigation-legal:claim-chart` writes an element-by-element claim chart with citation columns, `corporate-legal:entity-compliance` writes the compliance register with deadline columns, and `commercial-legal:renewal-tracker` exports the renewal register sorted by cancel-by date — all via the bundled `legal-xlsx` helper (`openpyxl`).
 
-Install Claude for Microsoft 365 from **[Microsoft AppSource](https://marketplace.microsoft.com/en-us/product/office/wa200010453)**. Once installed, the skills from any plugin you've enabled are available from the sidebar via `/`, and connectors are reachable from the same surface. A single thread can span Word, Excel, PowerPoint, and Outlook.
-
-For IT admins deploying the add-in against your own cloud (Vertex AI, Bedrock, or an internal gateway) rather than Anthropic's API, see the separate [`claude-for-msft-365-install`](https://github.com/anthropics/financial-services/tree/main/claude-for-msft-365-install) tooling.
+Data-heavy outputs can also be rendered as a self-contained HTML dashboard with `legal-dashboard`. Install the Python packages once: `pip install python-docx openpyxl lxml`.
 
 ## Making It Yours
 
 These are reference templates. They get better when you tune them to how your team works — and the customization mechanism is the plugin itself, not a config file buried in a repo.
 
 - **Run the cold-start interview.** It **is** the customization mechanism. It asks how your practice works, reads your seed documents, and writes your practice profile. Every other skill reads from that profile. A `/commercial-legal:cold-start-interview` with five signed MSAs, your playbook, and your escalation matrix will make the review skills noticeably sharper.
-- **Edit the practice profile.** Your profile lives at `~/.claude/plugins/config/claude-for-legal/<plugin>/CLAUDE.md`. Edit it directly for small fixes — a wrong escalation threshold, a new integration, a policy update. It survives plugin updates.
+- **Edit the practice profile.** Your profile lives at `~/.codebuddy/legal-for/<plugin>/practice-profile.md`. Edit it directly for small fixes — a wrong escalation threshold, a new integration, a policy update. It survives plugin updates.
 - **Re-run setup.** `/<plugin>:cold-start-interview` again for a full re-interview when your practice shifts materially (new jurisdiction, new CLM, new policy).
-- **Swap connectors.** Point `.mcp.json` at your CLM, DMS, e-discovery platform, launch tracker, HRIS. Skills fall back gracefully when a connector isn't configured — no silent no-ops.
-- **Bring your playbook and templates.** Drop your terminology, house style, and branded templates into the plugin's `CLAUDE.md` and `references/`. The skills will pick them up.
+- **Swap connectors.** Point `mcp.json` at your CLM, DMS, e-discovery platform, launch tracker, HRIS. Skills fall back gracefully when a connector isn't configured — no silent no-ops.
+- **Bring your playbook and templates.** Drop your terminology, house style, and branded templates into the plugin's `practice-profile.md` and `references/`. The skills will pick them up.
 - **Fork skills for house style.** Every skill is a markdown file under `skills/`. Edit the steps, the gates, the output format.
-- **Add scheduled agents.** The agents under `<plugin>/agents/` are markdown with a cron-style schedule. Add your own for the watchers your team needs.
+- **Add scheduled agents.** The agents under `<plugin>/agents/` are markdown and can be invoked on demand or via `/loop` / local cron. Add your own for the watchers your team needs.
 
 No build step. Everything is markdown and JSON.
 
@@ -555,20 +512,14 @@ The full map across all plugins. The cold-start interview is the first thing to 
 | `/law-student:study-plan` | study-plan | Build or update a long-term study plan |
 | `/law-student:session` | study-plan | Run a focused N-question session; update the plan |
 
-### cocounsel-legal (Thomson Reuters)
-
-| Command | Skill | What it does |
-|---|---|---|
-| `/cocounsel-legal:deep-research` | deep-research | Run Westlaw Deep Research — start, poll, and present a fully cited report |
-
 ## Contributing
 
 Everything here is markdown and JSON. Fork, edit, PR.
 
 - **New skill** → add it under `<plugin>/skills/<skill-name>/SKILL.md` with the frontmatter the existing skills use (`name`, `description`, `argument-hint`). Keep the description under 1024 characters — it's the trigger signal. The skill is invokable as `/<plugin>:<skill-name>`. Mark pure-reference skills `user-invocable: false`.
-- **New agent** → add `<plugin>/agents/<name>.md` with scheduling frontmatter and the system prompt. Add a matching `managed-agent-cookbooks/<name>/` if you want headless deployment.
+- **New agent** → add `<plugin>/agents/<name>.md` with `name`, `description`, and `tools` frontmatter and the system prompt. Chain it from a workflow skill if it needs to run end to end. Add to `marketplace.json` and validate with `codebuddy plugin validate`.
 - **Community skills** → use `/legal-builder-hub:skill-installer` to test a community skill in your environment. The hub runs `/legal-builder-hub:skills-qa` against every skill before installing — it scores the skill against the Legal Skill Design Framework (nine design parameters, three legal failure modes, a trust-surface check) and rejects anything that fails.
-- **Validate cookbooks before pushing** → `bash scripts/test-cookbooks.sh` dry-runs every managed-agent cookbook and lints orchestrator tool scope.
+- **Validate before pushing** → `python3 scripts/lint-tool-scope.py` checks agent tool scopes and frontmatter; `codebuddy plugin validate` checks the manifests.
 
 ## License
 

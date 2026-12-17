@@ -6,7 +6,7 @@ argument-hint: "[GAP-ID or gap description]"
 
 # /policy-redraft
 
-1. Load `~/.claude/plugins/config/claude-for-legal/regulatory-legal/CLAUDE.md` → policy library index + practice profile.
+1. Load `~/.codebuddy/legal-for/regulatory-legal/practice-profile.md` → policy library index + practice profile.
 2. Use the workflow below.
 3. Gather inputs: the gap (from `/regulatory-legal:gaps` output or described directly), the current approved policy text, the rule text.
 4. Verify the rule is current (per the policy-diff rule-status check). If you can't verify, emit the `⚠️ RULE STATUS UNVERIFIED` banner.
@@ -20,7 +20,7 @@ argument-hint: "[GAP-ID or gap description]"
 
 ## Matter context
 
-**Matter context.** Check `## Matter workspaces` in the practice-level CLAUDE.md. If `Enabled` is `✗` (the default for in-house users), skip the rest of this paragraph — skills use practice-level context and the matter machinery is invisible. If enabled and there is no active matter, ask: "Which matter is this for? Run `/regulatory-legal:matter-workspace switch <slug>` or say `practice-level`." Load the active matter's `matter.md` for matter-specific context and overrides. Write outputs to the matter folder at `~/.claude/plugins/config/claude-for-legal/regulatory-legal/matters/<matter-slug>/`. Never read another matter's files unless `Cross-matter context` is `on`.
+**Matter context.** Check `## Matter workspaces` in the practice-level practice-profile.md. If `Enabled` is `✗` (the default for in-house users), skip the rest of this paragraph — skills use practice-level context and the matter machinery is invisible. If enabled and there is no active matter, ask: "Which matter is this for? Run `/regulatory-legal:matter-workspace switch <slug>` or say `practice-level`." Load the active matter's `matter.md` for matter-specific context and overrides. Write outputs to the matter folder at `~/.codebuddy/legal-for/regulatory-legal/matters/<matter-slug>/`. Never read another matter's files unless `Cross-matter context` is `on`.
 
 ---
 
@@ -46,7 +46,7 @@ Three inputs are required. If any is missing, ask — don't infer.
 ### 1a. The gap
 
 One of:
-- A `GAP-ID` from the gap tracker — load the entry from `~/.claude/plugins/config/claude-for-legal/regulatory-legal/gap-tracker.yaml` (or the matter-level equivalent).
+- A `GAP-ID` from the gap tracker — load the entry from `~/.codebuddy/legal-for/regulatory-legal/gap-tracker.yaml` (or the matter-level equivalent).
 - A gap described in the user's message — capture the requirement, the regulation, and the affected policy.
 - A diff summary pasted from `/regulatory-legal:policy-diff` output.
 
@@ -64,7 +64,7 @@ One of:
 - A fetched regulation — note the source with a provenance tag.
 - Pasted rule text from the user — tag `[user provided]`.
 
-If the rule text is partial or ambiguous, apply the **no silent supplement** rule from CLAUDE.md: offer the user the options (paste full text, point at primary source, web-search-with-verify-tag, or stop), and wait.
+If the rule text is partial or ambiguous, apply the **no silent supplement** rule from practice-profile.md: offer the user the options (paste full text, point at primary source, web-search-with-verify-tag, or stop), and wait.
 
 ## Step 2: Verify the rule is current
 
@@ -173,7 +173,7 @@ Write to the matter workspace if one is active; otherwise to the current working
 
 ## Config-dependent fallbacks
 
-This skill reads the policy library index and owners from `~/.claude/plugins/config/claude-for-legal/regulatory-legal/CLAUDE.md`. When a value it needs is empty or still `[PLACEHOLDER]`:
+This skill reads the policy library index and owners from `~/.codebuddy/legal-for/regulatory-legal/practice-profile.md`. When a value it needs is empty or still `[PLACEHOLDER]`:
 
 - **Policy owner missing:** still produce the redraft. Note in the reviewer note: "No policy owner is set for [policy] in `## Policy library`. Assign one with `/regulatory-legal:cold-start-interview --redo` so the approval path is routable."
 - **Policy library empty and the gap doesn't name a specific policy:** stop and ask: "I need the current policy text to redraft. Paste the text of the affected policy, or point me at the file."
@@ -184,7 +184,7 @@ Say nothing about config when the values are populated.
 
 - **Upstream inputs** come from `policy-diff` (per-requirement gap analysis) and `gap-surfacer` (the tracker). Carry their source tags and `[verify]` flags through.
 - **Gap tracker state:** this skill does NOT change the tracker. It doesn't mark the gap closed, doesn't mark it in-progress, doesn't touch `notified`. If you want a paper trail that a redraft exists, the policy owner or the user can update the gap entry with a resolution note when the redraft is applied and approved — see `/regulatory-legal:gaps --close`.
-- **Severity floor:** if the upstream gap is 🔴 or 🟠, the memo's Bottom line carries that severity. Silent demotion is a contradiction a reviewing lawyer cannot see. See CLAUDE.md `## Cross-skill severity floor`.
+- **Severity floor:** if the upstream gap is 🔴 or 🟠, the memo's Bottom line carries that severity. Silent demotion is a contradiction a reviewing lawyer cannot see. See practice-profile.md `## Cross-skill severity floor`.
 
 ## Close with the next-steps decision tree
 

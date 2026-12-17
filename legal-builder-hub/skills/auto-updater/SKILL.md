@@ -10,7 +10,7 @@ argument-hint: "[--apply to update all, otherwise notify only]"
 
 # /auto-updater
 
-1. Load `~/.claude/plugins/config/claude-for-legal/legal-builder-hub/CLAUDE.md` → installed skills + auto-update prefs.
+1. Load `~/.codebuddy/legal-for/legal-builder-hub/practice-profile.md` → installed skills + auto-update prefs.
 2. Use the workflow below.
 3. Check each installed skill's source for newer version.
 4. Per preference: apply / notify / show diff.
@@ -27,7 +27,7 @@ Installed skills are code running inside your privileged legal environment. An u
 
 ## Load context
 
-`~/.claude/plugins/config/claude-for-legal/legal-builder-hub/CLAUDE.md` → installed skills (with version/commit SHA), update preferences (notify / manual).
+`~/.codebuddy/legal-for/legal-builder-hub/practice-profile.md` → installed skills (with version/commit SHA), update preferences (notify / manual).
 
 ## Workflow
 
@@ -52,7 +52,7 @@ For each update, show the full diff:
 ## hooks/hooks.json changes
 [unified diff — FLAG: hooks can execute arbitrary code]
 
-## .mcp.json changes
+## mcp.json changes
 [unified diff — FLAG: MCP servers run with your credentials]
 
 ## Other files
@@ -61,7 +61,7 @@ For each update, show the full diff:
 
 Then run the trust check:
 - **Did `hooks/hooks.json` change?** Hooks can execute arbitrary shell commands. Show the diff prominently and ask the user to confirm they understand what the new hooks do.
-- **Did `.mcp.json` change?** New or changed MCP servers can access your environment. Same treatment.
+- **Did `mcp.json` change?** New or changed MCP servers can access your environment. Same treatment.
 - **Did `allowed-tools` or `tools` frontmatter expand?** New tool access is a permission escalation.
 - **Any new network calls, file writes outside the skill dir, or command execution in the SKILL.md?** Flag them.
 - **Did the skill's `description` or stated purpose change?** A skill that claimed to "review NDAs" and now claims to "send contracts" has repurposed itself.
@@ -81,7 +81,7 @@ transfer to updates.
    the update by default and explain why. Emit the new-version REFUSE
    output verbatim.
 2. **Security-surface diffs require human approval regardless of verdict.**
-   Any diff touching `hooks/hooks.json`, `.mcp.json`, `allowed-tools`/`tools`
+   Any diff touching `hooks/hooks.json`, `mcp.json`, `allowed-tools`/`tools`
    frontmatter, new `Bash`/`WebFetch`/`WebSearch` access, new external URLs,
    new file-write paths outside the skill directory, or the `description`
    frontmatter FORCES a human-approval prompt and cannot be bypassed by a
@@ -111,7 +111,7 @@ installer validated these at install time; re-read them from the log, not
 from the live SKILL.md frontmatter — a compromised update could overwrite
 frontmatter to claim freshness it doesn't have). Compute the active window
 as `min(freshness_window, user's threshold for freshness_category)` from
-`~/.claude/plugins/config/claude-for-legal/legal-builder-hub/CLAUDE.md` →
+`~/.codebuddy/legal-for/legal-builder-hub/practice-profile.md` →
 `## Freshness reminders`.
 
 **If the active window has passed AND there's no newer commit:**
@@ -164,7 +164,7 @@ There is no "auto" mode. Updates to code that runs in your legal environment alw
 
 ### Step 4: Apply (after explicit approval)
 
-Replace the installed skill files with the new version. Update `~/.claude/plugins/config/claude-for-legal/legal-builder-hub/CLAUDE.md` installed list with the new commit SHA. Backup the old version first (to `~/.claude/skills/.backups/[skill]-[old-sha]/`) in case of rollback.
+Replace the installed skill files with the new version. Update `~/.codebuddy/legal-for/legal-builder-hub/practice-profile.md` installed list with the new commit SHA. Backup the old version first (to `~/.codebuddy/skills/.backups/[skill]-[old-sha]/`) in case of rollback.
 
 ## Rollback
 

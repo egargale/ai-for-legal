@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "legal-hk-official": {
+      "command": "<ABSOLUTE_NODE_EXECUTABLE>",
+      "args": [
+        "<ABSOLUTE_EXTRACTED_DIRECTORY>/hk-official/server.cjs"
+      ],
+      "env": {
+        "ZWORK_LEGAL_MCP_CACHE_DIR": "<ABSOLUTE_WRITABLE_CACHE_DIRECTORY>"
+      }
+    }
+  }
+}

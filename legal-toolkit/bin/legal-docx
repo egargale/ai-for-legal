@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Apply text replacements to a .docx as tracked changes (OOXML w:ins / w:del)."""
+import argparse
+import copy
+import datetime as _dt
+import json
+import sys
+
+try:
+    from docx import Document
+    from docx.oxml.ns import qn
+    from docx.oxml import OxmlElement
+except ImportError as exc:  # pragma: no cover
+    sys.exit("legal-docx requires python-docx and lxml: pip install python-docx lxml (%s)" % exc)
+
+
+def iter_paragraphs(doc):
+    seen = set()
+
+    def walk_tables(tables):
+        for table in tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    yield from cell.paragraphs
+                    yield from walk_tables(cell.tables)
+
+    for p in doc.paragraphs:
+        yield p
+    yield from walk_tables(doc.tables)
+    for section in doc.sections:
+        for part in (section.header, section.footer, section.first_page_header,
+                     section.first_page_footer, section.even_page_header, section.even_page_footer):
+            for p in part.paragraphs:
+                yield p
+            yield from walk_tables(part.tables)
+
+
+def direct_runs(p):
+    el = p._p if hasattr(p, "_p") else p
+    return [r for r in el if r.tag == qn("w:r")]
+
+
+def run_text(run):
+    return "".join(t.text or "" for t in run.findall(qn("w:t")))
+
+
+def set_run_text(run, text):
+    for child in list(run):
+        if child.tag in (qn("w:t"), qn("w:delText"), qn("w:tab"), qn("w:br"), qn("w:cr")):
+            run.remove(child)
+    t = OxmlElement("w:t")
+    t.set(qn("xml:space"), "preserve")
+    t.text = text
+    run.append(t)
+
+
+def make_run(template, text, deleted=False):
+    run = copy.deepcopy(template)
+    for child in list(run):
+        if child.tag != qn("w:rPr"):
+            run.remove(child)
+    if deleted:
+        t = OxmlElement("w:delText")
+        t.set(qn("xml:space"), "preserve")
+        t.text = text
+        run.append(t)
+    else:
+        t = OxmlElement("w:t")
+        t.set(qn("xml:space"), "preserve")
+        t.text = text
+        run.append(t)
+    return run
+
+
+class Tracker:
+    def __init__(self, author, date):
+        self.author = author
+        self.date = date
+        self.next_id = 1
+
+    def mark(self, tag, children):
+        attrs = {
+            qn("w:id"): str(self.next_id),
+            qn("w:author"): self.author,
+            qn("w:date"): self.date,
+        }
+        self.next_id += 1
+        el = OxmlElement(tag)
+        for k, v in attrs.items():
+            el.set(k, v)
+        for child in children:
+            el.append(child)
+        return el
+
+
+def apply_edit(p, old, new, tracker):
+    runs = direct_runs(p)
+    if not runs:
+        return 0
+    texts = [run_text(r) for r in runs]
+    full = "".join(texts)
+    if not old or old not in full:
+        return 0
+
+    starts = []
+    pos = 0
+    for t in texts:
+        starts.append(pos)
+        pos += len(t)
+    ends = [s + len(t) for s, t in zip(starts, texts)]
+
+    matches = []
+    at = full.find(old)
+    while at != -1:
+        matches.append((at, at + len(old)))
+        at = full.find(old, at + len(old))
+
+    applied = 0
+    for m_start, m_end in reversed(matches):
+        first = None
+        last = None
+        for i in range(len(runs)):
+            if ends[i] <= m_start or starts[i] >= m_end:
+                continue
+            if starts[i] < m_start < ends[i] or (first is None and starts[i] <= m_start < ends[i]):
+                pass
+            if first is None:
+                first = i
+            last = i
+        if first is None:
+            continue
+        parent = runs[first].getparent()
+        index = list(parent).index(runs[first])
+
+        nodes = []
+        prefix = ""
+        suffix = ""
+        deleted_runs = []
+        for i in range(first, last + 1):
+            r_start, r_end = starts[i], ends[i]
+            a = max(r_start, m_start)
+            b = min(r_end, m_end)
+            removed = texts[i][a - r_start:b - r_start]
+            if i == first and a > r_start:
+                prefix = texts[i][:a - r_start]
+            if i == last and b < r_end:
+                suffix = texts[i][b - r_start:]
+            if removed:
+                deleted_runs.append(make_run(runs[i], removed, deleted=True))
+
+        if prefix:
+            nodes.append(make_run(runs[first], prefix))
+        if deleted_runs:
+            nodes.append(tracker.mark("w:del", deleted_runs))
+        if new:
+            nodes.append(tracker.mark("w:ins", [make_run(runs[first], new)]))
+        if suffix:
+            nodes.append(make_run(runs[last], suffix))
+
+        for i in range(first, last + 1):
+            if runs[i].getparent() is parent:
+                parent.remove(runs[i])
+        anchor = index
+        # Keep trailing children (bookmarks, proofErr) in order by inserting at the
+        # first removed run's position.
+        for n in nodes:
+            parent.insert(anchor, n)
+            anchor += 1
+        applied += 1
+        # Re-read runs for any remaining matches in this paragraph.
+        runs = direct_runs(p)
+        if not runs:
+            break
+        texts = [run_text(r) for r in runs]
+        full = "".join(texts)
+        starts = []
+        pos = 0
+        for t in texts:
+            starts.append(pos)
+            pos += len(t)
+        ends = [s + len(t) for s, t in zip(starts, texts)]
+    return applied
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Tracked-changes redline for .docx files")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("redline")
+    r.add_argument("input")
+    r.add_argument("edits")
+    r.add_argument("-o", "--output", required=True)
+    r.add_argument("--strict", action="store_true")
+    args = ap.parse_args()
+
+    try:
+        spec = json.load(open(args.edits))
+    except Exception as exc:
+        sys.exit(f"cannot read edits: {exc}")
+    edits = spec.get("edits", spec if isinstance(spec, list) else [])
+    author = spec.get("author", "Legal Toolkit")
+    stamp = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+    try:
+        doc = Document(args.input)
+    except Exception as exc:
+        sys.exit(f"cannot open {args.input}: {exc}")
+
+    tracker = Tracker(author, stamp)
+    results = []
+    for item in edits:
+        old = item.get("old", item.get("find"))
+        new = item.get("new", item.get("replace", ""))
+        total = 0
+        for p in iter_paragraphs(doc):
+            total += apply_edit(p, old, new, tracker)
+        results.append({"old": old, "new": new, "applied": total})
+
+    doc.save(args.output)
+    unmatched = [x for x in results if x["applied"] == 0]
+    print(json.dumps({"output": args.output, "edits": results,
+                      "unmatched": len(unmatched)}, indent=2, ensure_ascii=False))
+    if args.strict and unmatched:
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

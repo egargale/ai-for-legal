@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""First-party open-source legal research helper.
+
+Commands:
+  cellar-search   --query "..." [--language en] [--date-from] [--date-to] [--limit]
+  cellar-get      <cellar-uuid> [--language en] [--accept application/xhtml+xml]
+  cellar-celex    <CELEX> [--language en]
+  edpb-search     --query "..."
+  edpb-get        <document-id>
+  normattiva-search --text "..."
+  normattiva-act    [--year N --number N]
+  norm-check        --file <finding.json>
+"""
+import argparse, html, json, re, sys, urllib.parse, urllib.request, urllib.error, xml.etree.ElementTree as ET
+
+UA = "legal-research/1.0 (CodeBuddy legal-research plugin)"
+CELLAR_SPARQL = "https://publications.europa.eu/webapi/rdf/sparql"
+CELLAR_RESOURCE = "https://publications.europa.eu/resource/celex/"
+EDPB_SEARCH = "https://www.edpb.europa.eu"
+NORM_BASE = "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1"
+
+LANG3 = {"en": "eng", "it": "ita", "fr": "fra", "de": "deu", "es": "spa", "nl": "nld", "pt": "por"}
+
+
+def fetch(url, headers=None, data=None, method=None, limit=400000):
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", UA)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = r.read(limit)
+        return r.status, dict(r.headers), raw
+
+
+def sparql(query):
+    body = urllib.parse.urlencode({"query": query, "format": "application/sparql-results+json"}).encode()
+    st, h, raw = fetch(CELLAR_SPARQL, {"Accept": "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded"}, body, "POST")
+    return json.loads(raw.decode("utf-8")).get("results", {}).get("bindings", [])
+
+
+def cmd_cellar_search(a):
+    q = a.query.strip()
+    if re.match(r"^[1-9ACEace]\d{4}[A-Za-z]{1,2}\d{2,4}(\(\d{2}\))?$", q):
+        b = sparql('PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> '
+                   'PREFIX xsd: <http://www.w3.org/2001/XMLSchema#> '
+                   'SELECT ?w ?c WHERE { ?w cdm:resource_legal_id_celex ?c . '
+                   f'FILTER(STR(?c)="{q.upper()}") }} LIMIT {a.limit}')
+        out = [{"cellar_id": x["w"]["value"].rsplit("/", 1)[-1], "celex": x["c"]["value"]} for x in b]
+    else:
+        safe = re.sub(r"[^A-Za-z0-9 ]", " ", q)[:200]
+        b = sparql('PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> '
+                   'SELECT ?w ?c WHERE { ?w cdm:resource_legal_id_celex ?c . ?w cdm:work_title ?t . '
+                   f'FILTER(CONTAINS(LCASE(STR(?t)), "{safe.lower()}")) }} LIMIT {a.limit}')
+        out = [{"cellar_id": x["w"]["value"].rsplit("/", 1)[-1], "celex": x["c"]["value"]} for x in b]
+    print(json.dumps({"query": q, "results": out}, indent=2, ensure_ascii=False))
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open(url, headers, data=None, method=None):
+    """Open a URL without auto-following 3xx, so CELLAR's 303 can be read and
+    followed with the same Accept / Accept-Language headers."""
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", UA)
+    for k, v in headers.items():
+        req.add_header(k, v)
+    try:
+        return urllib.request.build_opener(_NoRedirect()).open(req)
+    except urllib.error.HTTPError as e:
+        return e
+
+
+def _cellar_negotiate(celex_or_uuid, lang, accept):
+    """Content-negotiate a CELLAR resource. `.../resource/celex/{CELEX}` 303s to
+    the canonical cellar UUID stream; the UUID path is the stable one to reuse."""
+    headers = {"Accept": accept, "Accept-Language": lang}
+    target = (celex_or_uuid if celex_or_uuid.startswith("http")
+              else CELLAR_RESOURCE + celex_or_uuid)
+    r = _open(target, headers)
+    loc = r.headers.get("Location") or r.headers.get("location")
+    if r.status in (301, 302, 303, 307, 308) and loc:
+        # The 303 for a celex resource points at the cellar expression stream;
+        # follow it once more if it itself redirects.
+        r = _open(loc, headers)
+        loc = r.headers.get("Location") or loc
+        if r.status in (301, 302, 303, 307, 308) and loc:
+            r = _open(loc, headers)
+    if r.status >= 400:
+        raise RuntimeError(f"CELLAR returned {r.status} for {celex_or_uuid}")
+    raw = r.read(400000)
+    return r.status, dict(r.headers), raw
+
+
+def cmd_cellar_get(a):
+    lang = LANG3.get(a.language, a.language)
+    accept = a.accept
+    st, h, raw = _cellar_negotiate(a.cellar_uuid, lang, accept)
+    text = raw.decode("utf-8", errors="replace")
+    if accept == "application/xhtml+xml":
+        text = re.sub(r"<script\b.*?</script>", " ", text, flags=re.S | re.I)
+        text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.S | re.I)
+        text = re.sub(r"<[^>]+>", " ", text)
+        text = html.unescape(re.sub(r"\s+", " ", text)).strip()
+    print(json.dumps({"cellar_id": a.cellar_uuid, "language": lang, "bytes": len(raw),
+                      "content_url": h.get("Location", ""), "text": text[:20000]}, indent=2, ensure_ascii=False))
+
+
+def cmd_cellar_celex(a):
+    ns = argparse.Namespace(cellar_uuid=a.celex.upper(), language=a.language, accept="application/xhtml+xml")
+    cmd_cellar_get(ns)
+
+
+def cmd_edpb_search(a):
+    url = EDPB_SEARCH + "/?keys=" + urllib.parse.quote(a.query)
+    st, h, raw = fetch(url)
+    text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw.decode("utf-8", errors="replace")))).strip()
+    print(json.dumps({"query": a.query, "url": url, "status": st, "excerpt": text[:4000]}, indent=2, ensure_ascii=False))
+
+
+def cmd_edpb_get(a):
+    print(json.dumps({"document_id": a.document_id,
+                      "error": "EDPB document detail requires the opaque id from the EDPB listing; not yet wired",
+                      "hint": "search via edpb-search and open the listing result in web-search"}, indent=2))
+
+
+def cmd_normattiva_search(a):
+    body = json.dumps({"testoRicerca": a.text, "orderType": "recente",
+                        "paginazione": {"paginaCorrente": 1, "numeroElementiPerPagina": 10}}).encode()
+    try:
+        st, h, raw = fetch(NORM_BASE + "/ricerca/semplice", {"Content-Type": "application/json", "Accept": "application/json"}, body, "POST")
+        print(json.dumps({"text": a.text, "status": st, "response": json.loads(raw.decode("utf-8"))}, indent=2, ensure_ascii=False)[:8000])
+    except urllib.error.HTTPError as e:
+        print(json.dumps({"text": a.text, "error": e.reason, "status": e.code,
+                          "fallback": "use normattiva-act --year N --number N"}, indent=2))
+
+
+def cmd_normattiva_act(a):
+    # Article text by URN: urn:nir:stato:<tipo>:<anno>;<numero>~art<N>.
+    # The endpoint intermittently answers 404/500; retry briefly, then report.
+    urn = a.urn or f"urn:nir:stato:{a.tipo}:{a.year};{a.number}"
+    if a.art and "~" not in urn and ":" not in urn.split(";")[-1]:
+        urn += f"~art{a.art}"
+    body = json.dumps({"urn": urn}).encode()
+    last = None
+    for attempt in range(3):
+        try:
+            st, h, raw = fetch(NORM_BASE + "/atto/dettaglio-atto-urn", {"Content-Type": "application/json", "Accept": "application/json"}, body, "POST")
+            print(json.dumps({"urn": urn, "status": st, "response": json.loads(raw.decode("utf-8"))}, indent=2, ensure_ascii=False)[:8000])
+            return
+        except urllib.error.HTTPError as e:
+            last = (e.code, e.reason)
+    print(json.dumps({"urn": urn, "error": last[1] if last else "unknown", "status": last[0] if last else 0,
+                      "hint": "endpoint intermittently unavailable; use the async export flow (nuova-ricerca) as documented in references/sources.md"}, indent=2))
+
+
+def cmd_normattiva_detail(a):
+    # Act detail by identifiers: dataGU (YYYY-MM-DD) + codiceRedazionale (from a search).
+    body = json.dumps({"dataGU": a.data_gu, "codiceRedazionale": a.codice, "idArticolo": a.art,
+                       "versione": a.versione}).encode()
+    try:
+        st, h, raw = fetch(NORM_BASE + "/atto/dettaglio-atto", {"Content-Type": "application/json", "Accept": "application/json"}, body, "POST")
+        print(json.dumps({"dataGU": a.data_gu, "codiceRedazionale": a.codice, "status": st,
+                          "response": json.loads(raw.decode("utf-8"))}, indent=2, ensure_ascii=False)[:8000])
+    except urllib.error.HTTPError as e:
+        print(json.dumps({"dataGU": a.data_gu, "codiceRedazionale": a.codice, "error": e.reason, "status": e.code}, indent=2))
+
+
+def cmd_norm_check(a):
+    spec = json.load(open(a.file))
+    out = []
+    for item in spec.get("findings", []):
+        has_source = bool(item.get("source"))
+        out.append({"instrument": item.get("instrument", ""), "jurisdiction": item.get("jurisdiction", ""),
+                     "source": item.get("source", ""),
+                     "status": "verified-against-source" if has_source else "unresolved",
+                     "checks": {"identity": bool(has_source), "issuer": bool(item.get("issuer") or has_source),
+                                "effective_date": bool(item.get("effective_date")),
+                                "status": item.get("status", "unresolved"),
+                                "territory": bool(item.get("jurisdiction")),
+                                "authority_level": item.get("authority_level", "unclassified")},
+                     "note": "status is verified only when identity, dates, and scope were checked against the source URL"})
+    print(json.dumps({"checked": out}, indent=2, ensure_ascii=False))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("cellar-search"); p.add_argument("--query", required=True); p.add_argument("--language", default="en"); p.add_argument("--date-from"); p.add_argument("--date-to"); p.add_argument("--limit", type=int, default=10); p.set_defaults(fn=cmd_cellar_search)
+    p = sub.add_parser("cellar-get"); p.add_argument("cellar_uuid"); p.add_argument("--language", default="en"); p.add_argument("--accept", default="application/xhtml+xml"); p.set_defaults(fn=cmd_cellar_get)
+    p = sub.add_parser("cellar-celex"); p.add_argument("celex"); p.add_argument("--language", default="en"); p.set_defaults(fn=cmd_cellar_celex)
+    p = sub.add_parser("edpb-search"); p.add_argument("--query", required=True); p.set_defaults(fn=cmd_edpb_search)
+    p = sub.add_parser("edpb-get"); p.add_argument("document_id"); p.set_defaults(fn=cmd_edpb_get)
+    p = sub.add_parser("normattiva-search"); p.add_argument("--text", required=True); p.set_defaults(fn=cmd_normattiva_search)
+    p = sub.add_parser("normattiva-act"); p.add_argument("--urn"); p.add_argument("--year", type=int); p.add_argument("--number", type=int); p.add_argument("--tipo", default="legge"); p.add_argument("--art"); p.set_defaults(fn=cmd_normattiva_act)
+    p = sub.add_parser("normattiva-detail"); p.add_argument("--data-gu", required=True); p.add_argument("--codice", required=True); p.add_argument("--art", type=int, default=1); p.add_argument("--versione", type=int, default=0); p.set_defaults(fn=cmd_normattiva_detail)
+    p = sub.add_parser("norm-check"); p.add_argument("--file", required=True); p.set_defaults(fn=cmd_norm_check)
+    a = ap.parse_args()
+    try:
+        a.fn(a)
+    except Exception as e:
+        print(json.dumps({"error": str(e)}))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

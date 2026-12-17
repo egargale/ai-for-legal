@@ -1,0 +1,37 @@
+{
+  "serverId": "legal-jp-egov",
+  "version": "1.0.1",
+  "node": "v26.0.0",
+  "platform": "darwin",
+  "live": true,
+  "checks": {
+    "fileDigests": 14,
+    "initialize": "PASS",
+    "toolsList": 2,
+    "invalidArguments": "PASS",
+    "ping": "PASS"
+  },
+  "sources": [
+    {
+      "source": "e-Gov",
+      "tool": "egov_search_laws",
+      "arguments": {
+        "query": "民法",
+        "limit": 1
+      },
+      "ok": true,
+      "resultBytes": 566,
+      "resultTopLevelKeys": [
+        "ok",
+        "source",
+        "query",
+        "total_count",
+        "offset",
+        "returned",
+        "next_offset",
+        "results"
+      ]
+    }
+  ],
+  "ok": true
+}

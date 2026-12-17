@@ -3,7 +3,7 @@
 The installer supports an allowlist at:
 
 ```
-~/.claude/plugins/config/claude-for-legal/legal-builder-hub/allowlist.yaml
+~/.codebuddy/legal-for/legal-builder-hub/allowlist.yaml
 ```
 
 This file lets an administrator constrain what the installer is allowed to
@@ -11,8 +11,8 @@ fetch, what publishers it will trust, and which MCP connectors community skills
 are allowed to wire up. It is the structural counterpart to the installer's
 trust-check step: the trust check is an AI reading the skill, which a
 well-crafted prompt injection can manipulate; the allowlist is an
-administrator-controlled file that Claude reads before any analysis runs and
-whose enforcement does not depend on Claude correctly analyzing the skill.
+administrator-controlled file that CodeBuddy reads before any analysis runs and
+whose enforcement does not depend on CodeBuddy correctly analyzing the skill.
 
 ## Schema
 
@@ -32,7 +32,7 @@ publishers:
   # - anthropics
 
 connectors:
-  # MCP server URLs a community skill may reference in its .mcp.json.
+  # MCP server URLs a community skill may reference in its mcp.json.
   # If a skill declares a connector not on this list, it is flagged in
   # permissive mode and refused in restrictive mode.
   # - https://mcp.example.com/server

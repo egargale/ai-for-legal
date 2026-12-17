@@ -1,0 +1,30 @@
+{
+  "serverId": "legal-hk-official",
+  "version": "1.0.2",
+  "providerDirectory": "hk-official",
+  "transport": "stdio",
+  "packagedAt": "2026-10-21",
+  "sourceSnapshot": "2026-10-16",
+  "sourceCommit": "6409c491c",
+  "sourceBytesModified": false,
+  "liveSamples": [
+    {
+      "source": "HKeL",
+      "tool": "search_hk_legislation",
+      "arguments": {
+        "query": "622",
+        "language": "en",
+        "limit": 1
+      }
+    },
+    {
+      "source": "LegCo",
+      "tool": "search_legco_materials",
+      "arguments": {
+        "query": "companies",
+        "material_type": "bill",
+        "limit": 1
+      }
+    }
+  ]
+}

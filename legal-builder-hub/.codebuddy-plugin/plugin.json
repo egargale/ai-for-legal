@@ -1,0 +1,11 @@
+{
+  "name": "legal-builder-hub",
+  "version": "1.0.2",
+  "description": "Finds, evaluates, and installs community legal skills — with a security review gate before anything lands in your environment.",
+  "author": {
+    "name": "Anthropic"
+  },
+  "dependencies": [
+    "legal-toolkit"
+  ]
+}

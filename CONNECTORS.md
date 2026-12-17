@@ -13,13 +13,13 @@ The plugins are at their best when connected to authoritative sources. If you bu
 ## How to submit
 
 1. Publish your MCP server and document its tools, auth flow, and data coverage.
-2. Open a PR adding your server to the relevant plugin's `.mcp.json` with the URL, auth method, and a one-line description of what it gives Claude.
+2. Open a PR adding your server to the relevant plugin's `mcp.json` with the URL, auth method, and a one-line description of what it gives CodeBuddy.
 3. Include a note on which practice areas / plugins it's most useful for.
-4. We'll test against the plugin workflows and merge. Connectors that pass the retrieval-quality and injection-resistance checks go in the default `.mcp.json`; others get documented in the plugin README for users to add themselves.
+4. We'll test against the plugin workflows and merge. Connectors that pass the retrieval-quality and injection-resistance checks go in the default `mcp.json`; others get documented in the plugin README for users to add themselves.
 
 ## Current connectors
 
-Connectors shipped in the default `.mcp.json` of each plugin:
+Connectors shipped in the default `mcp.json` of each plugin:
 
 | Connector | Plugins |
 |---|---|
@@ -43,7 +43,7 @@ Connectors shipped in the default `.mcp.json` of each plugin:
 | **Atlassian (Jira)** | product-legal |
 | **Asana** | product-legal |
 
-See the `.mcp.json` in each plugin directory for the authoritative list.
+See the `mcp.json` in each plugin directory for the authoritative list.
 
 ## Wanted connectors
 
@@ -53,7 +53,6 @@ These would make specific plugins significantly more useful. If you build or ope
 - **USPTO by customer number** — full portfolio status and deadlines, not just per-application lookup
 - **USPTO TSDR / Trademark Status** — trademark status and deadlines for `ip-legal` brand management
 - **Jira / Linear / Asana for OSS requests** — `ip-legal` OSS clearance can monitor and respond to incoming tickets
-- **Thomson Reuters** (CoCounsel, Practical Law, Westlaw) — research and drafting for every plugin
 - **SS&C Intralinks / Datasite** — VDR access for `corporate-legal` diligence
 - **Relativity / Everlaw beyond read** — eDiscovery workflow for `litigation-legal`
 - **State bar CLE trackers** — `law-student` bar prep

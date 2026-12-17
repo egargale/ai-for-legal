@@ -1,0 +1,71 @@
+{
+  "serverId": "legal-hk-official",
+  "version": "1.0.2",
+  "node": "v26.0.0",
+  "platform": "darwin",
+  "live": true,
+  "checks": {
+    "fileDigests": 22,
+    "initialize": "PASS",
+    "toolsList": 5,
+    "invalidArguments": "PASS",
+    "ping": "PASS"
+  },
+  "sources": [
+    {
+      "source": "HKeL",
+      "tool": "search_hk_legislation",
+      "arguments": {
+        "query": "622",
+        "language": "en",
+        "limit": 1
+      },
+      "ok": true,
+      "resultBytes": 734,
+      "resultTopLevelKeys": [
+        "ok",
+        "source",
+        "query",
+        "language",
+        "effective_on",
+        "total_count",
+        "offset",
+        "returned",
+        "next_offset",
+        "dataset_updated_at",
+        "fetched_at",
+        "stale",
+        "results"
+      ]
+    },
+    {
+      "source": "LegCo",
+      "tool": "search_legco_materials",
+      "arguments": {
+        "query": "companies",
+        "material_type": "bill",
+        "limit": 1
+      },
+      "ok": true,
+      "resultBytes": 894,
+      "resultTopLevelKeys": [
+        "ok",
+        "source",
+        "provider",
+        "query",
+        "material_type",
+        "date_from",
+        "date_to",
+        "returned",
+        "has_more",
+        "next_offset",
+        "truncated",
+        "truncation_reason",
+        "fetched_at",
+        "stale",
+        "results"
+      ]
+    }
+  ],
+  "ok": true
+}

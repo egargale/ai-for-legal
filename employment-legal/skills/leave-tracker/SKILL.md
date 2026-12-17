@@ -18,7 +18,7 @@ to do and why.
 
 1. Load the `leave-tracker` agent and run the full workflow.
 
-2. If no HRIS is connected and no `~/.claude/plugins/config/claude-for-legal/employment-legal/leave-register.yaml` exists, prompt
+2. If no HRIS is connected and no `~/.codebuddy/legal-for/employment-legal/leave-register.yaml` exists, prompt
    the attorney to upload a leave spreadsheet or use
    `/employment-legal:log-leave` to add entries.
 
@@ -32,5 +32,5 @@ to do and why.
 
 Run this weekly — set a Monday-morning reminder to invoke
 `/employment-legal:leave-tracker`. Automated scheduling requires a separate
-integration (calendar reminder, cron job, etc.); Claude Code agents do not
+integration (calendar reminder, cron job, etc.); CodeBuddy Code agents do not
 self-schedule.

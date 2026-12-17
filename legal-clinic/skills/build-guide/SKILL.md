@@ -12,11 +12,11 @@ argument-hint: "[optional: practice area — e.g., 'immigration', 'housing']"
 
 # /build-guide
 
-1. Load `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` → role (must be Supervising attorney), practice areas, jurisdiction.
+1. Load `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` → role (must be Supervising attorney), practice areas, jurisdiction.
 2. Use the workflow below.
 3. If the user is not the supervising attorney, stop and redirect (students run `/legal-clinic:ramp`).
 4. Walk through: practice area → intake questions → pedagogy posture → review gates → cross-plugin checks → local rules.
-5. Write `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`. Create the `guides/` directory if needed.
+5. Write `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`. Create the `guides/` directory if needed.
 6. Offer a test run — run `/legal-clinic:draft` under the configured posture so the supervisor sees what a student sees.
 
 ```
@@ -39,7 +39,7 @@ This skill helps a supervisor author that guide in 5-10 minutes per practice are
 
 ## Work-product header
 
-Every output from this skill is a supervisor-facing configuration artifact, not student work product. Do NOT prepend `[AI-ASSISTED DRAFT — requires student analysis and attorney review]` to the output of this skill — that label is for student outputs. The guide file this skill writes is a supervisor configuration document; it sits next to CLAUDE.md in the plugin config directory, not in a matter workspace.
+Every output from this skill is a supervisor-facing configuration artifact, not student work product. Do NOT prepend `[AI-ASSISTED DRAFT — requires student analysis and attorney review]` to the output of this skill — that label is for student outputs. The guide file this skill writes is a supervisor configuration document; it sits next to practice-profile.md in the plugin config directory, not in a matter workspace.
 
 ## Key things your guide should address
 
@@ -58,7 +58,7 @@ Walk through the checklist at the start of the interview so the supervisor knows
 
 ### Step 1: Check role
 
-This is a supervisor skill. Read `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` → `## Who's using this` → Role. If the role is not "Supervising attorney," say:
+This is a supervisor skill. Read `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` → `## Who's using this` → Role. If the role is not "Supervising attorney," say:
 
 > This skill is for supervisors — it configures how the student-facing skills behave. If you're the supervisor, make sure your practice profile role is set to "Supervising attorney" in `/legal-clinic:cold-start-interview`. If you're a student, this isn't the right skill for you — run `/legal-clinic:ramp` to onboard, or ask your supervisor to author a guide for your clinic.
 
@@ -70,9 +70,9 @@ Stop if the role is not supervising attorney.
 
 If the answer is "Other," ask for a short name — that name becomes the filename (lowercase, hyphenated: `immigration-removal-defense.md`, `transactional-nonprofit.md`, etc.).
 
-Check the practice areas listed in `CLAUDE.md` → `## Clinic profile` → Practice areas. If the chosen practice area is not listed there, note it: "I'll write this guide, but your practice profile doesn't list [area] as one of your clinic's practice areas. That's fine — you can add it later with `/legal-clinic:cold-start-interview --redo` — but the student-facing skills won't route intakes to this area until the profile lists it."
+Check the practice areas listed in `practice-profile.md` → `## Clinic profile` → Practice areas. If the chosen practice area is not listed there, note it: "I'll write this guide, but your practice profile doesn't list [area] as one of your clinic's practice areas. That's fine — you can add it later with `/legal-clinic:cold-start-interview --redo` — but the student-facing skills won't route intakes to this area until the profile lists it."
 
-If a guide already exists at `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`, offer: "A guide for [area] already exists at [path]. Do you want to (a) revise it section-by-section, (b) start fresh and overwrite, or (c) see what's there first?"
+If a guide already exists at `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`, offer: "A guide for [area] already exists at [path]. Do you want to (a) revise it section-by-section, (b) start fresh and overwrite, or (c) see what's there first?"
 
 ### Step 3: Intake questions
 
@@ -136,11 +136,11 @@ If the supervisor names a cross-plugin skill they want, record: skill name, when
 
 > What court(s) does your clinic practice in? Any local rules or forms students need to use?
 
-Check `CLAUDE.md` → `## Jurisdiction` — the state and primary court are already set at cold-start. This step is for practice-area-specific local rules and forms (e.g., "Housing Court standing order on summary process answers," "USCIS filing address for the local field office," "Family Court self-help center forms and where to find them"). Offer to capture a short list of pointers the student-facing skills should use when drafting or advising.
+Check `practice-profile.md` → `## Jurisdiction` — the state and primary court are already set at cold-start. This step is for practice-area-specific local rules and forms (e.g., "Housing Court standing order on summary process answers," "USCIS filing address for the local field office," "Family Court self-help center forms and where to find them"). Offer to capture a short list of pointers the student-facing skills should use when drafting or advising.
 
 ### Step 8: Write the guide
 
-Write to `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`. Create the `guides/` directory if it doesn't exist. Use this structure:
+Write to `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`. Create the `guides/` directory if it doesn't exist. Use this structure:
 
 ```markdown
 # Practice-area guide: [Practice area]
@@ -148,7 +148,7 @@ Write to `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practic
 *Authored by the supervising attorney via `/legal-clinic:build-guide`. Student-facing skills read this before producing output. Edit directly anytime.*
 
 **Last updated:** [date]
-**Authored by:** [supervising attorney name from CLAUDE.md]
+**Authored by:** [supervising attorney name from practice-profile.md]
 
 ---
 
@@ -210,7 +210,7 @@ Per-document overrides (optional):
 
 ## Local rules and jurisdiction
 
-**Court(s):** [from CLAUDE.md or additional courts for this practice area]
+**Court(s):** [from practice-profile.md or additional courts for this practice area]
 **Practice-area-specific local rules and forms:**
 - [pointer 1]
 - [pointer 2]
@@ -220,7 +220,7 @@ Fill every section from the supervisor's answers. Leave a section empty only if 
 
 Then tell the supervisor:
 
-> Your guide is at `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`. Every student who uses the clinic plugin for [practice area] will have skills that follow it. Edit the file directly to change anything, or re-run `/legal-clinic:build-guide` to revise a section. You can have multiple guides — one per practice area.
+> Your guide is at `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`. Every student who uses the clinic plugin for [practice area] will have skills that follow it. Edit the file directly to change anything, or re-run `/legal-clinic:build-guide` to revise a section. You can have multiple guides — one per practice area.
 
 ### Step 9: Offer a test run
 
@@ -230,7 +230,7 @@ If the supervisor says yes, simulate the drafting skill reading the guide they j
 
 ## Output
 
-The skill's "output" is the file written at `~/.claude/plugins/config/claude-for-legal/legal-clinic/guides/<practice-area>.md`. The conversation with the supervisor is the interview; the written guide is the artifact.
+The skill's "output" is the file written at `~/.codebuddy/legal-for/legal-clinic/guides/<practice-area>.md`. The conversation with the supervisor is the interview; the written guide is the artifact.
 
 After writing, show a brief confirmation:
 

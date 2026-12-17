@@ -1,4 +1,4 @@
-# Contributing to Claude for Legal
+# Contributing to AI for Legal (CodeBuddy plugins)
 
 Notes for anyone writing or editing a plugin in this repo. Keep this short — the
 design principles that matter most for the quality of the output, not a style
@@ -11,19 +11,19 @@ comment with a link to the [CLA](CLA.md) and ask you to confirm. Reply with
 `I have read the CLA Document and I hereby sign the CLA` and the check will pass.
 You only need to do this once.
 
-## Design principle: SKILL.md encodes the right behavior; CLAUDE.md guardrails
+## Design principle: SKILL.md encodes the right behavior; practice-profile.md guardrails
 are the net
 
 Every plugin in this repo ships with two layers of instruction:
 
 1. **`<plugin>/skills/<skill>/SKILL.md`** — what this specific skill does, step by
    step. The narrow, task-specific scaffold.
-2. **`<plugin>/CLAUDE.md`** — the shared guardrails and the practice profile.
+2. **`<plugin>/practice-profile.md`** — the shared guardrails and the practice profile.
    "Scaffolding, not blinders," source-tag discipline, "verify user-stated legal
    facts," premise verification, destination check, cross-skill severity floor,
    pre-flight citation banner. The wide, plugin-level safety net.
 
-**If a skill's correct output depends on a CLAUDE.md guardrail catching a
+**If a skill's correct output depends on a practice-profile.md guardrail catching a
 mistake the SKILL.md would have made, that's a design smell.** The SKILL.md
 should tell the model what to do directly; the guardrails should catch what the
 SKILL.md missed. Every time a guardrail has to rescue a skill, we're relying on
@@ -71,12 +71,12 @@ Examples of this rule in practice:
 
 ## Workflow notes
 
-- **Read the plugin's `CLAUDE.md` before editing any skill in that plugin.** The
+- **Read the plugin's `practice-profile.md` before editing any skill in that plugin.** The
   practice profile, the integrations table, the shared guardrails, and the
   decision-posture statement all shape what the skill should say and omit.
 - **Bump the plugin version on a material change.** Patch bumps for behavior
   additions; minor bumps for new skills or new required inputs.
 - **Run the validators.** `scripts/validate.py` and `scripts/lint-tool-scope.py`
   check the structural invariants the plugin loader depends on.
-- **Do not remove the shared guardrails from CLAUDE.md.** The net stays. The
+- **Do not remove the shared guardrails from practice-profile.md.** The net stays. The
   goal is a skill that doesn't need the net, not a plugin without one.

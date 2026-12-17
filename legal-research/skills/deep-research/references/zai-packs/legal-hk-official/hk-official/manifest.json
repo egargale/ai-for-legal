@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "serverId": "legal-hk-official",
+  "version": "1.0.2",
+  "toolContractVersion": "hk-official-mcp-v1",
+  "toolContractHash": "8ff289eeb5a591479084f058e6a19e43a5cacc93f63e5cd8c425d061c945af5b",
+  "bundleHashAlgorithm": "sha256-path-content-v1",
+  "bundleHash": "bcdf36dbbcee70290d79e0f7e633009f70ddb842f773c1791238a308d26229d4",
+  "toolsFile": "tools.json",
+  "entryFile": "server.cjs",
+  "runtimeFile": "../runtime/mcp-runtime.cjs"
+}

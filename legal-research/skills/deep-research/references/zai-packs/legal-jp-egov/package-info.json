@@ -1,0 +1,20 @@
+{
+  "serverId": "legal-jp-egov",
+  "version": "1.0.1",
+  "providerDirectory": "jp-egov",
+  "transport": "stdio",
+  "packagedAt": "2026-10-21",
+  "sourceSnapshot": "2026-10-16",
+  "sourceCommit": "6409c491c",
+  "sourceBytesModified": false,
+  "liveSamples": [
+    {
+      "source": "e-Gov",
+      "tool": "egov_search_laws",
+      "arguments": {
+        "query": "民法",
+        "limit": 1
+      }
+    }
+  ]
+}

@@ -17,7 +17,7 @@ In-house privacy counsel workflows: DPA review, DSAR response drafting, PIA gene
 
 The plugin interviews you to learn: are you a controller or processor, which regulations actually apply, what you will and won't agree to in a DPA. Then it reads three seed documents — your privacy policy, your DPA template, one PIA you're happy with — and learns your real positions and house style.
 
-Your configuration is stored at `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md` and survives plugin updates.
+Your configuration is stored at `~/.codebuddy/legal-for/privacy-legal/practice-profile.md` and survives plugin updates.
 
 ```
 /privacy-legal:cold-start-interview
@@ -40,7 +40,7 @@ Your configuration is stored at `~/.claude/plugins/config/claude-for-legal/priva
 
 | Skill | Purpose |
 |---|---|
-| **cold-start-interview** | Writes CLAUDE.md from interview + seed docs |
+| **cold-start-interview** | Writes practice-profile.md from interview + seed docs |
 | **use-case-triage** | Does this need a PIA / DPIA / can it proceed? Policy conflict check + handoffs |
 | **dpa-review** | Bi-directional (processor/controller) DPA term-by-term review |
 | **dsar-response** | Identity verification → system walk → exemptions → response draft |
@@ -82,7 +82,7 @@ Output: direction auto-detected, term-by-term vs. playbook, proposed redlines, p
 /privacy-legal:dsar-response
 ```
 
-Walks you through: classify → verify → locate → exemptions → draft. Uses your systems list from the config CLAUDE.md.
+Walks you through: classify → verify → locate → exemptions → draft. Uses your systems list from the config practice-profile.md.
 
 ### 5. PIA a new feature
 
@@ -94,15 +94,15 @@ Intake questions → PIA in your house format → policy diff → conditions lis
 
 ## How it learns
 
-Your practice profile at `~/.claude/plugins/config/claude-for-legal/privacy-legal/CLAUDE.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `policy-monitor` skill watches for drift between your policy and your practice and proposes updates. You can re-run setup, edit the file directly, or tell a skill to record a new position.
+Your practice profile at `~/.codebuddy/legal-for/privacy-legal/practice-profile.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. The `policy-monitor` skill watches for drift between your policy and your practice and proposes updates. You can re-run setup, edit the file directly, or tell a skill to record a new position.
 
 ## File structure
 
 ```
 privacy-legal/
-├── .claude-plugin/plugin.json
-├── .mcp.json
-├── CLAUDE.md
+├── .codebuddy-plugin/plugin.json
+├── mcp.json
+├── practice-profile.md
 ├── README.md
 ├── skills/
 │   ├── cold-start-interview/

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Render a self-contained, escaped HTML dashboard and Markdown summary."""
+import argparse
+import html
+import json
+import sys
+
+SEV_COLORS = {"critical": "#8b0000", "blocking": "#8b0000", "high": "#c2410c",
+              "medium": "#a16207", "low": "#15803d", "ok": "#15803d"}
+SEV_BARS = {"critical": "🟥", "blocking": "🟥", "high": "🟠", "medium": "🟡", "low": "🟢", "ok": "🟢"}
+
+
+def esc(v):
+    return html.escape("" if v is None else str(v), quote=True)
+
+
+def render_markdown(spec):
+    lines = [f"# {spec.get('title', 'Dashboard')}"]
+    if spec.get("subtitle"):
+        lines.append("")
+        lines.append(str(spec["subtitle"]))
+    summary = spec.get("summary", [])
+    if summary:
+        lines.append("")
+        parts = []
+        for item in summary:
+            label = str(item.get("label", ""))
+            value = item.get("value", "")
+            sev = str(item.get("severity", "")).lower()
+            bars = "█" * max(1, min(20, int(value))) if isinstance(value, (int, float)) else "█"
+            parts.append(f"{SEV_BARS.get(sev, '▫️')} {label} {bars} {value}".strip())
+        lines.append("  ".join(parts))
+    if spec.get("reviewer_note"):
+        lines.append("")
+        lines.append(str(spec["reviewer_note"]))
+    cols = spec.get("columns", [])
+    rows = spec.get("rows", [])
+    if cols:
+        lines.append("")
+        lines.append("| " + " | ".join(str(c) for c in cols) + " |")
+        lines.append("|" + "|".join("---" for _ in cols) + "|")
+        for row in rows:
+            cells = [str(row[i]) if i < len(row) and row[i] is not None else "" for i in range(len(cols))]
+            lines.append("| " + " | ".join(c.replace("|", "\\|").replace("\n", " ") for c in cells) + " |")
+    if spec.get("next_steps"):
+        lines.append("")
+        lines.append("## What next?")
+        for step in spec["next_steps"]:
+            lines.append(f"- {step}")
+    return "\n".join(lines) + "\n"
+
+
+def render_html(spec):
+    title = esc(spec.get("title", "Dashboard"))
+    subtitle = esc(spec.get("subtitle", ""))
+    note = esc(spec.get("reviewer_note", ""))
+    summary = spec.get("summary", [])
+    columns = spec.get("columns", [])
+    rows = spec.get("rows", [])
+    next_steps = spec.get("next_steps", [])
+
+    cards = []
+    for item in summary:
+        sev = str(item.get("severity", "")).lower()
+        color = SEV_COLORS.get(sev, "#475569")
+        cards.append(
+            f'<div class="stat" style="border-left-color:{color}">'
+            f'<div class="stat-value">{esc(item.get("value", ""))}</div>'
+            f'<div class="stat-label">{esc(item.get("label", ""))}</div></div>'
+        )
+
+    head = "".join(f"<th><button type=\"button\" data-col=\"{i}\">{esc(c)}</button></th>"
+                   for i, c in enumerate(columns))
+    body_rows = []
+    for row in rows:
+        cells = []
+        for i in range(len(columns)):
+            value = row[i] if i < len(row) else ""
+            sev = str(value).lower()
+            cls = "sev-" + sev if sev in SEV_COLORS else ""
+            cells.append(f'<td class="{cls}" data-sort="{esc(value)}">{esc(value)}</td>')
+        body_rows.append("<tr>" + "".join(cells) + "</tr>")
+
+    steps = "".join(f"<li>{esc(s)}</li>" for s in next_steps)
+    data_json = json.dumps({"rows": rows}, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+:root {{ color-scheme: light; }}
+body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; line-height: 1.45; }}
+main {{ max-width: 1100px; margin: 0 auto; }}
+h1 {{ margin: 0 0 4px; font-size: 1.55rem; }}
+.sub {{ color: #475569; margin-bottom: 18px; }}
+.stats {{ display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }}
+.stat {{ background: #fff; border: 1px solid #e2e8f0; border-left: 5px solid #475569; border-radius: 6px; padding: 10px 14px; min-width: 110px; }}
+.stat-value {{ font-size: 1.4rem; font-weight: 700; }}
+.stat-label {{ color: #475569; font-size: .85rem; }}
+.note {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; margin: 14px 0; white-space: pre-wrap; }}
+.controls {{ display: flex; gap: 8px; margin: 14px 0 8px; }}
+input, select {{ padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font: inherit; }}
+table {{ width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e8f0; }}
+th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }}
+th {{ background: #f1f5f9; position: sticky; top: 0; }}
+th button {{ all: unset; cursor: pointer; font-weight: 600; }}
+td.sev-high, td.sev-blocking, td.sev-critical {{ color: #991b1b; font-weight: 600; }}
+td.sev-medium {{ color: #92400e; }}
+td.sev-low, td.sev-ok {{ color: #166534; }}
+.next {{ margin-top: 18px; }}
+@media print {{ .controls {{ display: none; }} body {{ background: #fff; }} }}
+</style>
+</head>
+<body>
+<main>
+<h1>{title}</h1>
+<div class="sub">{subtitle}</div>
+<div class="stats">{''.join(cards)}</div>
+{('<div class="note">' + note + '</div>') if note else ''}
+<div class="controls">
+<input id="filter" type="search" placeholder="Filter rows…" aria-label="Filter rows">
+<select id="sev" aria-label="Severity filter"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select>
+</div>
+<table id="grid">
+<thead><tr>{head}</tr></thead>
+<tbody>{''.join(body_rows)}</tbody>
+</table>
+{('<section class="next"><h2>What next?</h2><ul>' + steps + '</ul></section>') if steps else ''}
+</main>
+<script id="data" type="application/json">{data_json}</script>
+<script>
+(function () {{
+  const table = document.getElementById('grid');
+  const tbody = table.querySelector('tbody');
+  const filter = document.getElementById('filter');
+  const sev = document.getElementById('sev');
+  let sortCol = -1, asc = true;
+  function rows() {{ return Array.from(tbody.querySelectorAll('tr')); }}
+  function applyFilter() {{
+    const q = filter.value.toLowerCase();
+    const s = sev.value.toLowerCase();
+    rows().forEach(function (tr) {{
+      const text = Array.from(tr.children).map(function (td) {{ return td.textContent.toLowerCase(); }}).join(' ');
+      const okQ = !q || text.indexOf(q) !== -1;
+      const okS = !s || Array.from(tr.children).some(function (td) {{ return td.textContent.trim().toLowerCase() === s; }});
+      tr.style.display = okQ && okS ? '' : 'none';
+    }});
+  }}
+  table.querySelectorAll('th button').forEach(function (btn) {{
+    btn.addEventListener('click', function () {{
+      const col = Number(btn.dataset.col);
+      asc = sortCol === col ? !asc : true;
+      sortCol = col;
+      rows().sort(function (a, b) {{
+        const av = a.children[col].dataset.sort || '';
+        const bv = b.children[col].dataset.sort || '';
+        return av.localeCompare(bv, undefined, {{ numeric: true }}) * (asc ? 1 : -1);
+      }}).forEach(function (tr) {{ tbody.appendChild(tr); }});
+    }});
+  }});
+  filter.addEventListener('input', applyFilter);
+  sev.addEventListener('change', applyFilter);
+}})();
+</script>
+</body>
+</html>
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Render self-contained HTML dashboards")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("render")
+    r.add_argument("spec")
+    r.add_argument("-o", "--output", required=True)
+    r.add_argument("--markdown")
+    args = ap.parse_args()
+    try:
+        spec = json.load(open(args.spec))
+    except Exception as exc:
+        sys.exit(f"cannot read spec: {exc}")
+    with open(args.output, "w") as fh:
+        fh.write(render_html(spec))
+    if args.markdown:
+        with open(args.markdown, "w") as fh:
+            fh.write(render_markdown(spec))
+    print(json.dumps({"html": args.output, "markdown": args.markdown}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

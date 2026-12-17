@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "legal-us-federal": {
+      "type": "stdio",
+      "command": "<ABSOLUTE_NODE_EXECUTABLE>",
+      "args": [
+        "<ABSOLUTE_EXTRACTED_DIRECTORY>/us-federal/server.cjs"
+      ]
+    }
+  }
+}

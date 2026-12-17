@@ -1,0 +1,29 @@
+{
+  "serverId": "legal-eu-official",
+  "version": "1.0.1",
+  "providerDirectory": "eu-official",
+  "transport": "stdio",
+  "packagedAt": "2026-10-21",
+  "sourceSnapshot": "2026-10-16",
+  "sourceCommit": "6409c491c",
+  "sourceBytesModified": false,
+  "liveSamples": [
+    {
+      "source": "CELLAR",
+      "tool": "cellar_search_documents",
+      "arguments": {
+        "query": "32016R0679",
+        "language": "en",
+        "limit": 1
+      }
+    },
+    {
+      "source": "EDPB",
+      "tool": "edpb_search_documents",
+      "arguments": {
+        "query": "guidelines",
+        "page": 0
+      }
+    }
+  ]
+}

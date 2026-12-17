@@ -1,0 +1,59 @@
+{
+  "serverId": "legal-us-federal",
+  "version": "1.2.1",
+  "node": "v26.0.0",
+  "platform": "darwin",
+  "live": true,
+  "checks": {
+    "fileDigests": 16,
+    "initialize": "PASS",
+    "toolsList": 7,
+    "invalidArguments": "PASS",
+    "ping": "PASS"
+  },
+  "sources": [
+    {
+      "source": "Federal Register",
+      "tool": "federal_register_search",
+      "arguments": {
+        "query": "privacy",
+        "per_page": 2
+      },
+      "ok": true,
+      "resultBytes": 2831,
+      "resultTopLevelKeys": [
+        "source",
+        "source_url",
+        "description",
+        "count",
+        "total_pages",
+        "page",
+        "results"
+      ]
+    },
+    {
+      "source": "eCFR",
+      "tool": "ecfr_get_section",
+      "arguments": {
+        "title": 17,
+        "section": "240.10b-5"
+      },
+      "ok": true,
+      "resultBytes": 1603,
+      "resultTopLevelKeys": [
+        "source",
+        "source_url",
+        "citation",
+        "title",
+        "part",
+        "section",
+        "issue_date",
+        "xml_truncated",
+        "xml_range",
+        "next_cursor",
+        "xml"
+      ]
+    }
+  ],
+  "ok": true
+}

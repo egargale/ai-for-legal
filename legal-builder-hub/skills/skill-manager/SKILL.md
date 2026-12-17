@@ -23,18 +23,18 @@ is the source of truth for what this skill may act on.
 Only community skills installed through this hub. Identification rule:
 
 - The skill's name must appear in
-  `~/.claude/plugins/config/claude-for-legal/legal-builder-hub/install-log.yaml`
+  `~/.codebuddy/legal-for/legal-builder-hub/install-log.yaml`
   with a most-recent action of `install` or `enable` (not `uninstall`).
 - The skill's files must resolve to a path outside the built-in plugin
-  directories that ship with claude-for-legal.
+  directories that ship with codebuddy-for-legal.
 
 If either check fails, refuse and tell the user why. Never delete or rename
 files inside a first-party plugin.
 
 ## Built-in plugins (do not touch)
 
-The 12 core plugins that ship with claude-for-legal are off-limits from this
-command. The canonical list lives in the hub's CLAUDE.md under "Built-in
+The 12 core plugins that ship with codebuddy-for-legal are off-limits from this
+command. The canonical list lives in the hub's CODEBUDDY.md under "Built-in
 plugins." Examples include `commercial-legal`, `corporate-legal`,
 `employment-legal`, `privacy-legal`, `product-legal`, `regulatory-legal`,
 `ai-governance-legal`, `litigation-legal`, `litigation-legal`,
@@ -52,7 +52,7 @@ If not found or if the last action is `uninstall`: say so and stop.
 
 Determine the install path from the log (written at install time).
 Enumerate every file and subdirectory. Also identify any config the skill
-wrote to the user's `~/.claude/plugins/config/...` — surface this to the user
+wrote to the user's `~/.codebuddy/legal-for/...` — surface this to the user
 but do not delete it by default (configuration may be worth keeping for a
 later re-install).
 
@@ -70,7 +70,7 @@ Prompt: "Delete these files? (yes / no)". No deletion without explicit `yes`.
 
 Remove the skill directory.
 
-### Step 5: Log and update CLAUDE.md
+### Step 5: Log and update CODEBUDDY.md
 
 Append to `install-log.yaml`:
 
@@ -82,7 +82,7 @@ Append to `install-log.yaml`:
 ```
 
 Remove the skill's row from the installed starter pack table in the hub's
-CLAUDE.md.
+CODEBUDDY.md.
 
 ## Workflow — disable
 
@@ -127,6 +127,6 @@ to re-enable: reverse the renames, log `action: enable`.
 
 - Uninstall first-party plugin skills. Use `/plugin` for plugin management.
 - Delete user configuration by default. Configs in
-  `~/.claude/plugins/config/claude-for-legal/<plugin>/` are preserved unless
+  `~/.codebuddy/legal-for/<plugin>/` are preserved unless
   the user asks for them explicitly.
 - Act on more than one skill per invocation. One name, one action.

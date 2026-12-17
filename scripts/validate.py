@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-"""Harness-side schema validation for managed-agent worker output.
+"""Schema validation for structured worker output.
 
 Usage: validate.py <output.json> <schema.json|schema.yaml>
 Exits 0 on valid, 1 on invalid (message to stderr).
 
-The CMA API does not enforce structured output today, so the deploy harness
-runs this between a reader subagent and the orchestrator. Schemas live in each
-subagent yaml under `output_schema:` — the deploy script extracts them.
+Use this to check JSON produced by a workflow worker agent against a schema
+before the orchestrator consumes it.
 """
 import json
 import sys

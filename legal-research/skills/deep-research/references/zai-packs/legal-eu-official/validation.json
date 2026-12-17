@@ -1,0 +1,54 @@
+{
+  "serverId": "legal-eu-official",
+  "version": "1.0.1",
+  "node": "v26.0.0",
+  "platform": "darwin",
+  "live": true,
+  "checks": {
+    "fileDigests": 51,
+    "initialize": "PASS",
+    "toolsList": 4,
+    "invalidArguments": "PASS",
+    "ping": "PASS",
+    "pdfWasmInitialization": "PASS"
+  },
+  "sources": [
+    {
+      "source": "CELLAR",
+      "tool": "cellar_search_documents",
+      "arguments": {
+        "query": "32016R0679",
+        "language": "en",
+        "limit": 1
+      },
+      "ok": true,
+      "resultBytes": 694,
+      "resultTopLevelKeys": [
+        "ok",
+        "source",
+        "query",
+        "offset",
+        "returned",
+        "next_offset",
+        "results"
+      ]
+    },
+    {
+      "source": "EDPB",
+      "tool": "edpb_search_documents",
+      "arguments": {
+        "query": "guidelines",
+        "page": 0
+      },
+      "ok": false,
+      "resultBytes": 101,
+      "resultTopLevelKeys": [
+        "ok",
+        "tool",
+        "error"
+      ],
+      "error": "Official source returned HTTP 403."
+    }
+  ],
+  "ok": false
+}

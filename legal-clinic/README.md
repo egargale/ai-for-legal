@@ -1,4 +1,4 @@
-# Claude for Law School Clinics
+# AI for Law School Clinics
 
 *Supercharging access to justice through AI-enabled clinical legal education.*
 
@@ -43,7 +43,7 @@ This plugin cuts the time cost of everything *around* the lawyering, so the same
 
 Before using this plugin with real client matters, confirm with your clinic's supervising attorney and your school's IT / ethics office:
 
-1. **Your Claude account tier and its data retention and training policies.** Team, Enterprise, Work, Education, and individual accounts have different guarantees about retention, training use, and subprocessor handling. Confirm what applies to the clinic's account.
+1. **Your CodeBuddy / model-provider account tier and its data retention and training policies.** Team, Enterprise, Work, Education, and individual accounts have different guarantees about retention, training use, and subprocessor handling. Confirm what applies to the clinic's account.
 2. **Your client consent and disclosure practices for AI-assisted work** per ABA Formal Opinion 512 (2024), your state bar's AI guidance (if any), and Model Rules 1.1, 1.4, 1.6, and 5.3. Decide whether and how the clinic discloses AI use to clients; document it.
 3. **How privileged and confidential material will be handled** — what gets pasted into sessions, where outputs are stored, who has access, how long material is retained, how student turnover affects access.
 4. **Whether any of your clinic's practice areas involve heightened confidentiality** (immigration, criminal defense, domestic violence, some family and civil rights matters) that require additional safeguards — and decide whether the plugin is appropriate for those case types at all.
@@ -88,13 +88,13 @@ The cold-start interview asks the professor to choose:
 2. **Configurable flags, informal review** — certain triggers label output "CHECK WITH PROFESSOR," no queue mechanism
 3. **Lighter-touch** — standard safeguard labels on everything, professor supervises through existing clinic structure (case rounds, one-on-ones)
 
-Changeable later by editing `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md`. Your configuration is stored at that version-independent path and survives plugin updates.
+Changeable later by editing `~/.codebuddy/legal-for/legal-clinic/practice-profile.md`. Your configuration is stored at that version-independent path and survives plugin updates.
 
 ## Semester turnover: the `/ramp` solution
 
 Every semester, clinics rebuild from scratch. New students need weeks to learn procedures, tools, practice-area basics. `/ramp` is the interactive onboarding — it reads the clinic handbook the professor uploaded at setup and teaches it, with low-stakes practice exercises (fake intake, practice draft, research roadmap) before the student touches a real case.
 
-`/ramp --card` generates the one-page student reference card: commands, what Claude can and can't help with, verification habits. Hand it out on day one.
+`/ramp --card` generates the one-page student reference card: commands, what CodeBuddy can and can't help with, verification habits. Hand it out on day one.
 
 ## Framework: ABA Formal Opinion 512 (2024)
 
@@ -130,26 +130,26 @@ The legal research connectors in this plugin aren't just data sources — they'r
 
 ## Integrations (open questions)
 
-Ships with the general bucket of connectors in `.mcp.json`:
+Ships with the general bucket of connectors in `mcp.json`:
 
 - **Slack** — search messages, read channels, find discussions
 - **Google Drive** — search, read, and fetch documents
 
 Clio is noted as an optional future integration — 120+ law schools use Clio for case management. Starting with file upload; Clio connector would let `/client-intake` and `/status` pull case data directly.
 
-Account tier (Team vs. Enterprise) for client confidentiality is an open question for each clinic's IT and ethics review. Cowork's desktop architecture processes data locally.
+Account tier (Team vs. Enterprise) for client confidentiality is an open question for each clinic's IT and ethics review. CodeBuddy Code runs locally on your machine, subject to your provider's data-handling terms.
 
 ## How it learns
 
-Your practice profile at `~/.claude/plugins/config/claude-for-legal/legal-clinic/CLAUDE.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. You can re-run setup, edit the file directly, or tell a skill to record a new position.
+Your practice profile at `~/.codebuddy/legal-for/legal-clinic/practice-profile.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. You can re-run setup, edit the file directly, or tell a skill to record a new position.
 
 ## File structure
 
 ```
 legal-clinic/
-├── .claude-plugin/plugin.json
-├── .mcp.json                          # Clio noted as optional
-├── CLAUDE.md                          # Professor's clinic config — written by cold-start
+├── .codebuddy-plugin/plugin.json
+├── mcp.json                          # Clio noted as optional
+├── practice-profile.md                          # Professor's clinic config — written by cold-start
 ├── README.md
 ├── deadlines.yaml                     # operational deadline ledger
 ├── skills/                            # each skill is also the slash command /legal-clinic:<skill>

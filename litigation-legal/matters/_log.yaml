@@ -34,7 +34,7 @@
 #       by:              string | null        # who authorized the bypass
 #       date:            YYYY-MM-DD | null
 #       rationale:       string | null        # permanent record; does not auto-expire
-#   risk:              critical | high | medium | low   (per CLAUDE.md risk matrix)
+#   risk:              critical | high | medium | low   (per practice-profile.md risk matrix)
 #   materiality:       reserved | disclosed | monitored | none
 #   exposure_range:    string — e.g., "$2M–$5M" or "<$250K"
 #   internal_owners:

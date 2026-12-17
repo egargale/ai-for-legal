@@ -6,9 +6,9 @@ argument-hint: "[--all | --risk=high | --stale]"
 
 # /portfolio-status
 
-1. Load `~/.claude/plugins/config/claude-for-legal/litigation-legal/CLAUDE.md` → risk calibration (defines how to read the `risk:` field).
+1. Load `~/.codebuddy/legal-for/litigation-legal/practice-profile.md` → risk calibration (defines how to read the `risk:` field).
 2. Follow the workflow and reference below.
-3. Parse `~/.claude/plugins/config/claude-for-legal/litigation-legal/matters/_log.yaml`. Filter closed matters by default (include with `--all`).
+3. Parse `~/.codebuddy/legal-for/litigation-legal/matters/_log.yaml`. Filter closed matters by default (include with `--all`).
 4. Produce rollup: risk distribution, deadlines in next 14/30/60 days, matters with no update in >30 days, materiality totals, stage distribution.
 5. Flag anomalies — everything marked critical, overdue next_deadline, matters without outside counsel assigned where risk is medium or high.
 
@@ -22,8 +22,8 @@ One read that answers: what do I own right now, what needs attention, and what's
 
 ## Load context
 
-- `~/.claude/plugins/config/claude-for-legal/litigation-legal/matters/_log.yaml` — source of truth
-- `~/.claude/plugins/config/claude-for-legal/litigation-legal/CLAUDE.md` — risk calibration (to interpret risk/materiality fields correctly)
+- `~/.codebuddy/legal-for/litigation-legal/matters/_log.yaml` — source of truth
+- `~/.codebuddy/legal-for/litigation-legal/practice-profile.md` — risk calibration (to interpret risk/materiality fields correctly)
 
 ## Flags & filters
 
@@ -115,9 +115,9 @@ These are the checks that make the skill useful rather than decorative:
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 
-If the portfolio has more than ~10 matters, or any time the user asks: offer the dashboard (see CLAUDE.md `## Outputs → Dashboard offer for data-heavy outputs`). Shape the offer for this output — counts by risk tier, a timeline of upcoming deadlines, and a sortable matter ledger with status, conflicts check, and last-touched date.
+If the portfolio has more than ~10 matters, or any time the user asks: offer the dashboard (see practice-profile.md `## Outputs → Dashboard offer for data-heavy outputs`). Shape the offer for this output — counts by risk tier, a timeline of upcoming deadlines, and a sortable matter ledger with status, conflicts check, and last-touched date.
 
 ## What this skill does not do
 

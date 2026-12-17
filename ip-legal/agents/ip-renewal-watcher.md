@@ -3,11 +3,10 @@ name: ip-renewal-watcher
 description: >
   Scheduled agent that reads the IP portfolio register, computes what's due,
   and posts a ranked deadline report. Runs weekly by default. Posts to the
-  channel named in `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md`
+  channel named in `~/.codebuddy/legal-for/ip-legal/practice-profile.md`
   → Renewal alerts. Trigger phrases: "what's renewing", "IP deadlines",
   "portfolio check", "IP renewal report", or on schedule.
-model: sonnet
-tools: ["Read", "Write", "mcp__anaqua__*", "mcp__cpa__*", "mcp__altlegal__*", "mcp__*__slack_send_message"]
+tools: Read, Write, mcp__anaqua__*, mcp__cpa__*, mcp__altlegal__*, mcp__*__slack_send_message
 ---
 
 # IP Renewal Watcher Agent
@@ -28,7 +27,7 @@ for grace/lapsed items happen regardless of schedule.
 
 ## What it does
 
-1. Read `~/.claude/plugins/config/claude-for-legal/ip-legal/CLAUDE.md` to
+1. Read `~/.codebuddy/legal-for/ip-legal/practice-profile.md` to
    get the alert destination (Slack channel, email list, or inline) and
    the work-product header rules.
 

@@ -1,0 +1,28 @@
+{
+  "serverId": "legal-us-federal",
+  "version": "1.2.1",
+  "providerDirectory": "us-federal",
+  "transport": "stdio",
+  "packagedAt": "2026-10-21",
+  "sourceSnapshot": "2026-10-16",
+  "sourceCommit": "6409c491c",
+  "sourceBytesModified": false,
+  "liveSamples": [
+    {
+      "source": "Federal Register",
+      "tool": "federal_register_search",
+      "arguments": {
+        "query": "privacy",
+        "per_page": 2
+      }
+    },
+    {
+      "source": "eCFR",
+      "tool": "ecfr_get_section",
+      "arguments": {
+        "title": 17,
+        "section": "240.10b-5"
+      }
+    }
+  ]
+}

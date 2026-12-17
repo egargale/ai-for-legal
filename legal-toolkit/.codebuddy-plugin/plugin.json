@@ -1,0 +1,14 @@
+{
+  "name": "legal-toolkit",
+  "version": "1.0.0",
+  "description": "Open-source document helpers for the legal plugins: tracked-changes .docx markup, .xlsx workbooks, and self-contained HTML dashboards.",
+  "author": {
+    "name": "Legal for CodeBuddy maintainers"
+  },
+  "keywords": [
+    "legal",
+    "docx",
+    "xlsx",
+    "dashboard"
+  ]
+}

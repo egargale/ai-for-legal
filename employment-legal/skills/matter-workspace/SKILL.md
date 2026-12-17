@@ -18,24 +18,24 @@ Practitioners work across multiple clients and matters. A matter workspace keeps
 - `/employment-legal:matter-workspace new <slug>` — create a new matter workspace, run a short intake, write `matter.md`
 - `/employment-legal:matter-workspace list` — list matters with status and active flag
 - `/employment-legal:matter-workspace switch <slug>` — set the active matter
-- `/employment-legal:matter-workspace close <slug>` — archive a matter (move to `~/.claude/plugins/config/claude-for-legal/employment-legal/matters/_archived/`, never delete)
+- `/employment-legal:matter-workspace close <slug>` — archive a matter (move to `~/.codebuddy/legal-for/employment-legal/matters/_archived/`, never delete)
 - `/employment-legal:matter-workspace none` — detach from any active matter, work at practice-level only
 
 ## Instructions
 
-1. Read `~/.claude/plugins/config/claude-for-legal/employment-legal/CLAUDE.md` — confirm the `## Matter workspaces` section is populated. If `Enabled` is `✗`, tell the user: "Matter workspaces are off — you're configured as an in-house practice with one client, so the plugin works from practice-level context automatically. If you actually work across multiple clients, re-run `/employment-legal:cold-start-interview --redo` and select a private-practice setting. Otherwise, you don't need `/matter-workspace` at all." Don't error — the disabled state is the expected one for in-house users.
+1. Read `~/.codebuddy/legal-for/employment-legal/practice-profile.md` — confirm the `## Matter workspaces` section is populated. If `Enabled` is `✗`, tell the user: "Matter workspaces are off — you're configured as an in-house practice with one client, so the plugin works from practice-level context automatically. If you actually work across multiple clients, re-run `/employment-legal:cold-start-interview --redo` and select a private-practice setting. Otherwise, you don't need `/matter-workspace` at all." Don't error — the disabled state is the expected one for in-house users.
 2. Use the subcommand logic below.
 3. Dispatch on the first token of `$ARGUMENTS`:
-   - `new` → run the intake interview, write `~/.claude/plugins/config/claude-for-legal/employment-legal/matters/<slug>/matter.md`, seed `history.md` and `notes.md`.
-   - `list` → enumerate `~/.claude/plugins/config/claude-for-legal/employment-legal/matters/*/matter.md`, print a table, mark the active matter.
-   - `switch` → update the `Active matter:` line in the practice-level CLAUDE.md.
-   - `close` → move `~/.claude/plugins/config/claude-for-legal/employment-legal/matters/<slug>/` to `~/.claude/plugins/config/claude-for-legal/employment-legal/matters/_archived/<slug>/`, log the close date in `history.md`.
+   - `new` → run the intake interview, write `~/.codebuddy/legal-for/employment-legal/matters/<slug>/matter.md`, seed `history.md` and `notes.md`.
+   - `list` → enumerate `~/.codebuddy/legal-for/employment-legal/matters/*/matter.md`, print a table, mark the active matter.
+   - `switch` → update the `Active matter:` line in the practice-level practice-profile.md.
+   - `close` → move `~/.codebuddy/legal-for/employment-legal/matters/<slug>/` to `~/.codebuddy/legal-for/employment-legal/matters/_archived/<slug>/`, log the close date in `history.md`.
    - `none` → set `Active matter:` to `none — practice-level context only`.
 4. Show the user what changed and confirm before writing.
 
 ## Notes
 
-- The skill never reads across matters unless `Cross-matter context` is `on` in the practice-level CLAUDE.md.
+- The skill never reads across matters unless `Cross-matter context` is `on` in the practice-level practice-profile.md.
 - Archiving is not deletion — closed matters remain readable for retention/conflicts purposes.
 - Slugs are lowercase with hyphens. If a slug is reused across archived and active, the archived one is preserved under `_archived/<slug>/`.
 
@@ -45,15 +45,15 @@ Practitioners work across multiple clients and matters. A matter workspace keeps
 
 Multi-client practitioners (private practice — solo, small firm, large firm) work across many matters. Context from one must not leak into another. This skill is the thin file-management layer that makes that true.
 
-**Default state is off.** In-house users never see this — they run at practice-level only. Matter workspaces turn on at cold-start for private-practice users, or by editing `## Matter workspaces` in the practice-level CLAUDE.md. If `Enabled` is `✗`, this skill does not run; instead it explains the disabled state and suggests `/employment-legal:cold-start-interview --redo` for users who actually need matter isolation.
+**Default state is off.** In-house users never see this — they run at practice-level only. Matter workspaces turn on at cold-start for private-practice users, or by editing `## Matter workspaces` in the practice-level practice-profile.md. If `Enabled` is `✗`, this skill does not run; instead it explains the disabled state and suggests `/employment-legal:cold-start-interview --redo` for users who actually need matter isolation.
 
 ## Storage layout
 
 All matter data lives under:
 
 ```
-~/.claude/plugins/config/claude-for-legal/employment-legal/
-├── CLAUDE.md                       # practice-level practice profile
+~/.codebuddy/legal-for/employment-legal/
+├── practice-profile.md                       # practice-level practice profile
 └── matters/
     ├── <slug>/
     │   ├── matter.md               # client, counterparty, matter type, key facts, overrides
@@ -66,9 +66,9 @@ All matter data lives under:
 
 Slugs are lowercase with hyphens. Examples: `acme-msa-2026`, `zenith-renewal`, `vendor-xyz-nda`.
 
-## Active matter is in the practice CLAUDE.md
+## Active matter is in the practice practice-profile.md
 
-The `Active matter:` line under `## Matter workspaces` in the practice-level CLAUDE.md is the single source of truth. Switching a matter edits that line. No separate state file.
+The `Active matter:` line under `## Matter workspaces` in the practice-level practice-profile.md is the single source of truth. Switching a matter edits that line. No separate state file.
 
 ## Subcommand logic
 
@@ -100,7 +100,7 @@ Mark the currently-active matter with `*`. Include `_archived/*` under a separat
 ### `switch <slug>`
 
 1. Confirm `matters/<slug>/matter.md` exists. If not, offer `/employment-legal:matter-workspace new <slug>`.
-2. Edit the `Active matter:` line in the practice-level CLAUDE.md to `Active matter: <slug>`.
+2. Edit the `Active matter:` line in the practice-level practice-profile.md to `Active matter: <slug>`.
 3. Show the user the matter.md summary so they can confirm they're on the right matter.
 
 ### `close <slug>`
@@ -112,12 +112,12 @@ Mark the currently-active matter with `*`. Include `_archived/*` under a separat
 
 ### `none`
 
-Set `Active matter:` in the practice-level CLAUDE.md to `none — practice-level context only`. Confirm with the user.
+Set `Active matter:` in the practice-level practice-profile.md to `none — practice-level context only`. Confirm with the user.
 
 ## `matter.md` template
 
 ```markdown
-[WORK-PRODUCT HEADER — per plugin config ## Outputs — differs by role; see `## Who's using this` in the practice-level CLAUDE.md]
+[WORK-PRODUCT HEADER — per plugin config ## Outputs — differs by role; see `## Who's using this` in the practice-level practice-profile.md]
 
 # Matter: [Client] — [short description]
 
@@ -175,7 +175,7 @@ Intake completed. Slug: `[slug]`. Status: active.
 
 ## Cross-matter context
 
-The practice-level CLAUDE.md has a `Cross-matter context:` flag. When it's `off` (the default), a skill working in matter A **never reads** files in `matters/B/` for any other `B`. Period. This is the confidentiality guarantee the setting exists to provide.
+The practice-level practice-profile.md has a `Cross-matter context:` flag. When it's `off` (the default), a skill working in matter A **never reads** files in `matters/B/` for any other `B`. Period. This is the confidentiality guarantee the setting exists to provide.
 
 When it's `on`, a skill may read files across matter folders only when the user explicitly asks it to (e.g., "compare our position on liability caps across the last five vendor matters"). Even when `on`, the default is to load only the active matter unless the user asks for a cross-matter view.
 

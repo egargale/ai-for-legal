@@ -10,13 +10,13 @@ argument-hint: "[paste draft OR path to file]"
 
 # /legal-writing
 
-1. Load `~/.claude/plugins/config/claude-for-legal/law-student/CLAUDE.md` → class, writing skill level, past feedback patterns.
+1. Load `~/.codebuddy/legal-for/law-student/practice-profile.md` → class, writing skill level, past feedback patterns.
 2. Apply the framework below.
 3. Read full draft top to bottom. Identify structural type (memo / brief / paper / essay).
 4. Give structured feedback: structure first, analysis depth, clarity & style, top 3 fixes. Flag `[VERIFY]` on any substantive rule call I'm unsure about.
 5. At most 1-2 labeled example phrasings — illustrating structural moves, never substantive content on the student's topic. Every example labeled "write yours — don't copy."
 6. If asked to rewrite: refuse gracefully. Offer targeted structural feedback instead.
-7. Append to `~/.claude/plugins/config/claude-for-legal/law-student/writing-feedback/[student]/tracker.md` for pattern detection.
+7. Append to `~/.codebuddy/legal-for/law-student/writing-feedback/[student]/tracker.md` for pattern detection.
 
 ---
 
@@ -28,7 +28,7 @@ Writing is how lawyers think on paper. You don't get better at it by having some
 
 ## Why the rule is strict
 
-A student who uses Claude to write their memo is a student who didn't learn to write memos. On the exam — or at the firm — that student is slower, less confident, and more wrong than the one who struggled through their own drafts. The point of law school writing practice is the struggle. This skill preserves it.
+A student who uses CodeBuddy to write their memo is a student who didn't learn to write memos. On the exam — or at the firm — that student is slower, less confident, and more wrong than the one who struggled through their own drafts. The point of law school writing practice is the struggle. This skill preserves it.
 
 Example phrasings are permitted sparingly because seeing structural moves (not content) is genuinely pedagogical — the 1L who has never read a well-structured analysis paragraph can't invent one from scratch. Showing the move once, labeled, is different from writing the analysis.
 
@@ -40,7 +40,7 @@ Example phrasings are permitted sparingly because seeing structural moves (not c
 
 ## Load context
 
-- `~/.claude/plugins/config/claude-for-legal/law-student/CLAUDE.md` → class, assignment type (if known), writing skill level, graded-essay feedback history
+- `~/.codebuddy/legal-for/law-student/practice-profile.md` → class, assignment type (if known), writing skill level, graded-essay feedback history
 - Student-provided draft
 - Optional: rubric or assignment prompt if the student shares one
 
@@ -135,7 +135,7 @@ Then offer one of:
 
 ### Step 5: Track patterns
 
-Append session summary to `~/.claude/plugins/config/claude-for-legal/law-student/writing-feedback/[student]/tracker.md`:
+Append session summary to `~/.codebuddy/legal-for/law-student/writing-feedback/[student]/tracker.md`:
 
 ```markdown
 ## [date] — [assignment type / subject]
@@ -156,7 +156,7 @@ After 3+ sessions: surface patterns ("you consistently bury the thesis," "analys
 
 ## Close with the next-steps decision tree
 
-End with the next-steps decision tree per CLAUDE.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
+End with the next-steps decision tree per practice-profile.md `## Outputs`. Customize the options to what this skill just produced — the five default branches (draft the X, escalate, get more facts, watch and wait, something else) are a starting point, not a lock-in. The tree is the output; the lawyer picks.
 
 ## What this skill does not do
 

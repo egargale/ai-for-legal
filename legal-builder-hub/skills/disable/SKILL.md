@@ -15,19 +15,19 @@ named skill.
 
 What disable does:
 
-- Renames the skill's `SKILL.md` to `SKILL.md.disabled` so Claude no longer
+- Renames the skill's `SKILL.md` to `SKILL.md.disabled` so CodeBuddy no longer
   discovers it as an active skill. Files, references, templates, and config
   stay in place.
 - If the skill ships hooks in `hooks/hooks.json`, also rename that file to
   `hooks.json.disabled` so no automatic triggers fire while the skill is
   disabled.
 - Logs the action to
-  `~/.claude/plugins/config/claude-for-legal/legal-builder-hub/install-log.yaml`.
+  `~/.codebuddy/legal-for/legal-builder-hub/install-log.yaml`.
 
 Safety rules:
 
 1. **Only disable community skills installed through this hub.** Same check
-   as uninstall — consult the install log and CLAUDE.md installed table.
+   as uninstall — consult the install log and CODEBUDDY.md installed table.
 2. **Never disable a first-party plugin's skill.** Off-limits.
 3. **Confirm before renaming.** Show the paths, get explicit `yes`.
 

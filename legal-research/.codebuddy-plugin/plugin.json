@@ -1,0 +1,20 @@
+{
+  "name": "legal-research",
+  "version": "1.0.0",
+  "description": "First-party deep legal research over open official sources: EU legislation and guidance (Publications Office CELLAR, EDPB), Italian legislation (Normattiva), national legislation routing, and web search, producing a citation-verified research memo saved as Markdown and DOCX.",
+  "author": {
+    "name": "Legal for CodeBuddy maintainers"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "legal",
+    "research",
+    "eur-lex",
+    "cellar",
+    "normattiva",
+    "edpb"
+  ],
+  "dependencies": [
+    "legal-toolkit"
+  ]
+}

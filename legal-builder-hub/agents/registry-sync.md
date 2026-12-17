@@ -4,8 +4,7 @@ description: >
   Periodic check of watched registries for new and updated skills. Posts
   notifications per update preferences. Trigger: "sync registries", "anything
   new", or on schedule.
-model: sonnet
-tools: ["Read", "Write", "WebFetch", "mcp__*__slack_send_message"]
+tools: Read, Write, WebFetch, mcp__*__slack_send_message
 ---
 
 # Registry Sync Agent
@@ -20,7 +19,7 @@ Weekly by default.
 
 ## What it does
 
-1. Read `~/.claude/plugins/config/claude-for-legal/legal-builder-hub/CLAUDE.md` → watched registries, installed skills, update preferences.
+1. Read `~/.codebuddy/legal-for/legal-builder-hub/practice-profile.md` → watched registries, installed skills, update preferences.
 2. For each registry: fetch index, compare to last sync.
 3. New skills: filter by practice profile match, note.
 4. Updated skills: check against installed list, diff.

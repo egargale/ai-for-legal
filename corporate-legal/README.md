@@ -20,7 +20,7 @@ In-house corporate counsel workflows across four practice areas: M&A deals, boar
 /corporate-legal:cold-start-interview
 ```
 
-Walks through module selection, then a short targeted interview for each active area. Writes a modular `~/.claude/plugins/config/claude-for-legal/corporate-legal/CLAUDE.md` with only the relevant sections. Your configuration is stored at that path and survives plugin updates.
+Walks through module selection, then a short targeted interview for each active area. Writes a modular `~/.codebuddy/legal-for/corporate-legal/practice-profile.md` with only the relevant sections. Your configuration is stored at that path and survives plugin updates.
 
 Per-deal setup (M&A module only):
 
@@ -46,7 +46,7 @@ Per-deal setup (M&A module only):
 
 Several features reference Slack, Google Drive, SharePoint, Box, Intralinks, or Datasite integrations. These require MCP servers configured in your environment — they are **not bundled with the plugin**. Without them, the plugin falls back to file output (drafts written locally rather than posted to a channel, tracker files written to disk rather than read from a connected repository).
 
-Configure MCP servers in `.mcp.json` at the repo or user level. Skills and agents will detect what's available at runtime and adjust behavior.
+Configure MCP servers in `mcp.json` at the repo or user level. Skills and agents will detect what's available at runtime and adjust behavior.
 
 ## Skills
 
@@ -85,15 +85,15 @@ Ships with:
 - **Google Drive** — search, read, and fetch documents (general bucket)
 - **Box** — data room and document management
 
-Intralinks, Datasite, and other VDR connectors can be added to `.mcp.json` when partner URLs are available.
+Intralinks, Datasite, and other VDR connectors can be added to `mcp.json` when partner URLs are available.
 
 ## How it learns
 
-Your practice profile at `~/.claude/plugins/config/claude-for-legal/corporate-legal/CLAUDE.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. You can re-run setup, edit the file directly, or tell a skill to record a new position.
+Your practice profile at `~/.codebuddy/legal-for/corporate-legal/practice-profile.md` isn't static — it improves as you use the plugin. Skills tell you when an output used a default you should tune. You can re-run setup, edit the file directly, or tell a skill to record a new position.
 
 ## M&A notes
 
 - Issue extraction applies materiality thresholds — does not read every document if threshold says top N by value.
 - Buy-side and sell-side are both supported. Practice Profile captures which side applies to this deal; skills adjust posture accordingly.
-- AI tool handoff (Luminance/Kira) is optional. If `~/.claude/plugins/config/claude-for-legal/corporate-legal/CLAUDE.md` says no tool, all extraction runs through the direct skill.
+- AI tool handoff (Luminance/Kira) is optional. If `~/.codebuddy/legal-for/corporate-legal/practice-profile.md` says no tool, all extraction runs through the direct skill.
 - Closing checklist initializes from the purchase agreement, then self-updates as diligence surfaces consents required.

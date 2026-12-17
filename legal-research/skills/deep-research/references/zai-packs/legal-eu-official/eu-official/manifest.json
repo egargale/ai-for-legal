@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "serverId": "legal-eu-official",
+  "version": "1.0.1",
+  "toolContractVersion": "eu-official-mcp-v1",
+  "toolContractHash": "fac9f9cfc463ecc7f4a1bbf380561b7d03ef65f5ff98eeeb524f25a3adeb1d23",
+  "bundleHashAlgorithm": "sha256-path-content-v1",
+  "runtimeFile": "../runtime/mcp-runtime.cjs",
+  "bundleHash": "72e710a817f694e82b0e7f8268045c1bdc76c9015803e3e9813c95f3dc62459a",
+  "toolsFile": "tools.json",
+  "entryFile": "server.cjs"
+}
